@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: lnu-skill-exchange
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: LNU_SEED_SAMPLES
+        value: "1"
