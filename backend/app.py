@@ -4,7 +4,7 @@ import secrets
 import os
 from functools import wraps
 
-from flask import Flask, jsonify, request, g, send_from_directory
+from flask import Flask, Response, jsonify, request, g, send_from_directory
 from werkzeug.exceptions import HTTPException
 
 from models import Notification, RequestStateError, Skill
@@ -29,8 +29,10 @@ FRONTEND_DIST = os.path.abspath(os.path.join(BASE_DIR, "..", "frontend", "dist")
 def create_app(db_path=None, upload_dir=None) -> Flask:
     app = Flask(__name__, static_folder=None)
     app.config["MAX_CONTENT_LENGTH"] = MAX_PHOTO_BYTES + 64 * 1024
-    db_path = db_path or os.environ.get("LNU_DB_PATH") or os.path.join(BASE_DIR, "lnu_skill_exchange.db")
-    upload_dir = upload_dir or os.environ.get("LNU_UPLOAD_DIR") or os.path.join(os.path.dirname(os.path.abspath(db_path)), "uploads")
+    db_path = db_path or os.environ.get("DATABASE_URL") or os.environ.get("LNU_DB_PATH") or os.path.join(BASE_DIR, "lnu_skill_exchange.db")
+    is_remote_db = isinstance(db_path, str) and db_path.startswith(("postgres://", "postgresql://"))
+    default_uploads = os.path.join(BASE_DIR, "uploads") if is_remote_db else os.path.join(os.path.dirname(os.path.abspath(db_path)), "uploads")
+    upload_dir = upload_dir or os.environ.get("LNU_UPLOAD_DIR") or default_uploads
     os.makedirs(upload_dir, exist_ok=True)
     db = Database(db_path)
     if db.is_empty() and os.environ.get("LNU_SEED_SAMPLES", "1") == "1":
@@ -145,23 +147,31 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
         if not ext or not file.filename.lower().endswith((".png", ".jpg", ".jpeg")):
             return fail("Only PNG and JPEG photos are allowed.")
         name = f"{g.me.id}_{secrets.token_hex(8)}.{ext}"
-        with open(os.path.join(upload_dir, name), "wb") as fh:
-            fh.write(data)
+        mime = "image/png" if ext == "png" else "image/jpeg"
+        db.save_media(name, mime, data)
         old = g.me.avatar
         db.set_avatar(g.me.id, name)
-        if old and os.path.basename(old) == old:
-            try: os.remove(os.path.join(upload_dir, old))
-            except OSError: pass
+        if old:
+            db.delete_media(old)
+            if os.path.basename(old) == old:
+                try: os.remove(os.path.join(upload_dir, old))
+                except OSError: pass
         return jsonify(db.get_student(g.me.id).to_dict())
 
     @app.delete("/api/me/avatar")
     @login_required
     def remove_avatar():
+        if g.me.avatar:
+            db.delete_media(g.me.avatar)
         db.set_avatar(g.me.id, "")
         return jsonify(db.get_student(g.me.id).to_dict())
 
     @app.get("/api/uploads/<path:name>")
     def uploaded(name):
+        stored = db.get_media(name)
+        if stored:
+            mime, data = stored
+            return Response(data, mimetype=mime, headers={"Cache-Control": "public, max-age=86400"})
         return send_from_directory(upload_dir, name, max_age=86400)
 
     # ---- settings -----------------------------------------------------------------------

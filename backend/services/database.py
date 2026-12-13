@@ -13,11 +13,11 @@ CATEGORIES = ["Programming", "Design", "Languages", "Business",
 # Single Creator Admin defaults (can be overridden via environment variables or changed in Admin Settings)
 DEFAULT_CREATOR_NAME = os.environ.get("LNU_ADMIN_NAME", "System Creator")
 DEFAULT_CREATOR_EMAIL = os.environ.get("LNU_ADMIN_EMAIL", "creator@lnu.edu.ph")
-DEFAULT_CREATOR_USERNAME = os.environ.get("LNU_ADMIN_USERNAME", "creator_admin")
-DEFAULT_CREATOR_PASSWORD = os.environ.get("LNU_ADMIN_PASSWORD", "LNUCreator@2026!")
-DEFAULT_CREATOR_KEY = os.environ.get("LNU_CREATOR_KEY", "LNU-CREATOR-ONLY-2026")
+DEFAULT_CREATOR_USERNAME = os.environ.get("LNU_ADMIN_USERNAME", "admin")
+DEFAULT_CREATOR_PASSWORD = os.environ.get("LNU_ADMIN_PASSWORD", "admin123")
+DEFAULT_CREATOR_KEY = os.environ.get("LNU_CREATOR_KEY", "adminlnu")
 
-SCHEMA = """
+SCHEMA_SQLITE = """
 CREATE TABLE IF NOT EXISTS students(
   student_id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, username TEXT UNIQUE NOT NULL, email TEXT UNIQUE NOT NULL,
   password TEXT NOT NULL, course TEXT DEFAULT '', year TEXT DEFAULT '', bio TEXT DEFAULT '',
@@ -46,38 +46,126 @@ CREATE TABLE IF NOT EXISTS sessions(
   token TEXT PRIMARY KEY, student_id INTEGER NOT NULL, created TEXT);
 CREATE TABLE IF NOT EXISTS admin_sessions(
   token TEXT PRIMARY KEY, admin_id INTEGER NOT NULL, created TEXT);
+CREATE TABLE IF NOT EXISTS media(
+  filename TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, created TEXT);
 """
+
+SCHEMA_PG = [
+    """CREATE TABLE IF NOT EXISTS students(
+      student_id SERIAL PRIMARY KEY, name TEXT NOT NULL, username TEXT UNIQUE NOT NULL, email TEXT UNIQUE NOT NULL,
+      password TEXT NOT NULL, course TEXT DEFAULT '', year TEXT DEFAULT '', bio TEXT DEFAULT '',
+      profile_picture TEXT DEFAULT '', online INTEGER DEFAULT 0)""",
+    """CREATE TABLE IF NOT EXISTS admins(
+      admin_id SERIAL PRIMARY KEY, name TEXT, email TEXT UNIQUE, username TEXT UNIQUE,
+      password TEXT, creator_key TEXT DEFAULT '')""",
+    """CREATE TABLE IF NOT EXISTS skills(
+      skill_id SERIAL PRIMARY KEY, skill_name TEXT UNIQUE NOT NULL, category TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS student_skills(
+      id SERIAL PRIMARY KEY, student_id INTEGER, skill_id INTEGER, level TEXT,
+      UNIQUE(student_id, skill_id))""",
+    """CREATE TABLE IF NOT EXISTS learning_goals(
+      id SERIAL PRIMARY KEY, student_id INTEGER, skill_id INTEGER, preferred_level TEXT,
+      UNIQUE(student_id, skill_id))""",
+    """CREATE TABLE IF NOT EXISTS exchange_requests(
+      request_id SERIAL PRIMARY KEY, sender_id INTEGER, receiver_id INTEGER,
+      skill_offered TEXT, skill_wanted TEXT, status TEXT DEFAULT 'pending', date_sent TEXT)""",
+    """CREATE TABLE IF NOT EXISTS notifications(
+      notif_id SERIAL PRIMARY KEY, student_id INTEGER, kind TEXT, actor_name TEXT,
+      skill TEXT DEFAULT '', is_read INTEGER DEFAULT 0, date_created TEXT)""",
+    """CREATE TABLE IF NOT EXISTS messages(
+      message_id SERIAL PRIMARY KEY, sender_id INTEGER, receiver_id INTEGER,
+      body TEXT, is_read INTEGER DEFAULT 0, date_sent TEXT)""",
+    """CREATE TABLE IF NOT EXISTS sessions(
+      token TEXT PRIMARY KEY, student_id INTEGER NOT NULL, created TEXT)""",
+    """CREATE TABLE IF NOT EXISTS admin_sessions(
+      token TEXT PRIMARY KEY, admin_id INTEGER NOT NULL, created TEXT)""",
+    """CREATE TABLE IF NOT EXISTS media(
+      filename TEXT PRIMARY KEY, mime TEXT NOT NULL, data BYTEA NOT NULL, created TEXT)""",
+]
 
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _is_pg_url(val: str) -> bool:
+    return isinstance(val, str) and val.startswith(("postgres://", "postgresql://"))
+
+
 class Database:
     def __init__(self, path="lnu_skill_exchange.db"):
-        self._conn = sqlite3.connect(path, check_same_thread=False)
-        self._conn.row_factory = sqlite3.Row
-        # One connection is shared by Flask's worker threads. The lock stops two requests from using it
-        # at the same moment (that race used to crash pages such as Requests with "tuple index out of range").
+        self._path = path
+        self._is_pg = _is_pg_url(path)
         self._lock = threading.RLock()
-        self._conn.executescript(SCHEMA)
-        # Safe migration for existing databases created before creator_key was added
-        cols = [r["name"] for r in self._conn.execute("PRAGMA table_info(admins)").fetchall()]
-        if "creator_key" not in cols:
-            self._conn.execute("ALTER TABLE admins ADD COLUMN creator_key TEXT DEFAULT ''")
-        self._conn.commit()
+        if self._is_pg:
+            self._pg_connect()
+            with self._lock:
+                with self._conn.cursor() as cur:
+                    for stmt in SCHEMA_PG:
+                        cur.execute(stmt)
+                self._conn.commit()
+        else:
+            self._conn = sqlite3.connect(path, check_same_thread=False)
+            self._conn.row_factory = sqlite3.Row
+            self._conn.executescript(SCHEMA_SQLITE)
+            cols = [r["name"] for r in self._conn.execute("PRAGMA table_info(admins)").fetchall()]
+            if "creator_key" not in cols:
+                self._conn.execute("ALTER TABLE admins ADD COLUMN creator_key TEXT DEFAULT ''")
+            self._conn.commit()
+
+    def _pg_connect(self):
+        import psycopg
+        from psycopg.rows import dict_row
+        dsn = self._path.replace("postgres://", "postgresql://", 1) if self._path.startswith("postgres://") else self._path
+        self._conn = psycopg.connect(dsn, row_factory=dict_row, autocommit=False)
+
+    def _pg_exec(self, sql, args, fetch="none"):
+        sql_pg = sql.replace("?", "%s")
+        for attempt in range(2):
+            try:
+                if getattr(self._conn, "closed", False):
+                    self._pg_connect()
+                with self._conn.cursor() as cur:
+                    cur.execute(sql_pg, args)
+                    if fetch == "all":
+                        return cur.fetchall()
+                    if fetch == "one":
+                        return cur.fetchone()
+                    res = cur.fetchone() if fetch == "returning" else None
+                self._conn.commit()
+                return res
+            except Exception as exc:
+                try:
+                    if not getattr(self._conn, "closed", True):
+                        self._conn.rollback()
+                except Exception:
+                    pass
+                if attempt == 0 and ("closed" in str(exc).lower() or "connection" in str(exc).lower() or "ssl" in str(exc).lower()):
+                    self._pg_connect()
+                    continue
+                raise
 
     # ---- tiny private helpers -----------------------------------------------------------
     def _all(self, sql, args=()):
         with self._lock:
+            if self._is_pg:
+                return self._pg_exec(sql, args, fetch="all")
             return self._conn.execute(sql, args).fetchall()
 
     def _one(self, sql, args=()):
         with self._lock:
+            if self._is_pg:
+                return self._pg_exec(sql, args, fetch="one")
             return self._conn.execute(sql, args).fetchone()
 
-    def _run(self, sql, args=()):
+    def _run(self, sql, args=(), returning=None):
         with self._lock:
+            if self._is_pg:
+                if returning:
+                    row = self._pg_exec(f"{sql} RETURNING {returning}", args, fetch="returning")
+                    return row[returning] if row else None
+                self._pg_exec(sql, args, fetch="none")
+                return None
             cur = self._conn.execute(sql, args)
             self._conn.commit()
             return cur.lastrowid
@@ -102,7 +190,8 @@ class Database:
     def add_student(self, name, username, email, password, course="", year="", bio="", avatar="", online=0) -> Student:
         sid = self._run(
             "INSERT INTO students(name,username,email,password,course,year,bio,profile_picture,online) VALUES(?,?,?,?,?,?,?,?,?)",
-            (name, username.lower(), email.lower(), Credentials.hash_password(password), course, year, bio, avatar, online))
+            (name, username.lower(), email.lower(), Credentials.hash_password(password), course, year, bio, avatar, online),
+            returning="student_id")
         return self.get_student(sid)
 
     def get_student(self, sid):
@@ -131,6 +220,23 @@ class Database:
     def set_avatar(self, student_id, filename):
         self._run("UPDATE students SET profile_picture=? WHERE student_id=?", (filename, student_id))
 
+    # ---- persistent media storage (profile photos survive container restarts) -------------
+    def save_media(self, filename, mime, data: bytes):
+        self._run(
+            "INSERT INTO media(filename, mime, data, created) VALUES(?,?,?,?) "
+            "ON CONFLICT(filename) DO UPDATE SET mime=excluded.mime, data=excluded.data, created=excluded.created",
+            (filename, mime, bytes(data), now_iso()))
+
+    def get_media(self, filename):
+        row = self._one("SELECT mime, data FROM media WHERE filename=?", (filename,))
+        if not row:
+            return None
+        return row["mime"], bytes(row["data"])
+
+    def delete_media(self, filename):
+        if filename:
+            self._run("DELETE FROM media WHERE filename=?", (filename,))
+
     def save_account(self, student_id, name, email):
         self._run("UPDATE students SET name=?, email=? WHERE student_id=?", (name, email.lower(), student_id))
 
@@ -145,11 +251,12 @@ class Database:
             return None
         sid = row["student_id"]
         self._run("DELETE FROM notifications WHERE actor_name=?", (row["name"],))
-        for sql in ("DELETE FROM student_skills WHERE student_id=?", "DELETE FROM learning_goals WHERE student_id=?",
-                    "DELETE FROM exchange_requests WHERE sender_id=?1 OR receiver_id=?1",
-                    "DELETE FROM messages WHERE sender_id=?1 OR receiver_id=?1",
-                    "DELETE FROM sessions WHERE student_id=?", "DELETE FROM students WHERE student_id=?"):
-            self._run(sql, (sid,))
+        self._run("DELETE FROM student_skills WHERE student_id=?", (sid,))
+        self._run("DELETE FROM learning_goals WHERE student_id=?", (sid,))
+        self._run("DELETE FROM exchange_requests WHERE sender_id=? OR receiver_id=?", (sid, sid))
+        self._run("DELETE FROM messages WHERE sender_id=? OR receiver_id=?", (sid, sid))
+        self._run("DELETE FROM sessions WHERE student_id=?", (sid,))
+        self._run("DELETE FROM students WHERE student_id=?", (sid,))
         return sid
 
     # ---- login sessions (kept in the database so a server restart does not log everyone out) ----
@@ -183,8 +290,8 @@ class Database:
             keep_id = rows[0]["admin_id"]
             self._run("DELETE FROM admins WHERE admin_id != ?", (keep_id,))
         sole = rows[0]
-        # Upgrade legacy seeded placeholder admin (username='admin' with no creator_key) to the Creator Admin
-        if sole["username"] == "admin" and not (sole["creator_key"] or ""):
+        # Upgrade legacy seeded default admin rows to the current Creator Admin defaults
+        if sole["username"] == "creator_admin" or (sole["username"] == "admin" and not (sole["creator_key"] or "")):
             self._run(
                 "UPDATE admins SET name=?, email=?, username=?, password=?, creator_key=? WHERE admin_id=?",
                 (DEFAULT_CREATOR_NAME, DEFAULT_CREATOR_EMAIL.lower(), DEFAULT_CREATOR_USERNAME.lower(),
@@ -248,13 +355,14 @@ class Database:
             return None
         avatar = row["profile_picture"]
         self._run("DELETE FROM notifications WHERE student_id=? OR actor_name=?", (student_id, row["name"]))
-        for sql in ("DELETE FROM student_skills WHERE student_id=?",
-                    "DELETE FROM learning_goals WHERE student_id=?",
-                    "DELETE FROM exchange_requests WHERE sender_id=?1 OR receiver_id=?1",
-                    "DELETE FROM messages WHERE sender_id=?1 OR receiver_id=?1",
-                    "DELETE FROM sessions WHERE student_id=?",
-                    "DELETE FROM students WHERE student_id=?"):
-            self._run(sql, (student_id,))
+        self._run("DELETE FROM student_skills WHERE student_id=?", (student_id,))
+        self._run("DELETE FROM learning_goals WHERE student_id=?", (student_id,))
+        self._run("DELETE FROM exchange_requests WHERE sender_id=? OR receiver_id=?", (student_id, student_id))
+        self._run("DELETE FROM messages WHERE sender_id=? OR receiver_id=?", (student_id, student_id))
+        self._run("DELETE FROM sessions WHERE student_id=?", (student_id,))
+        self._run("DELETE FROM students WHERE student_id=?", (student_id,))
+        if avatar:
+            self.delete_media(avatar)
         return avatar
 
     def list_all_requests(self):
@@ -269,14 +377,16 @@ class Database:
     def _skill_id(self, name, category):
         row = self._one("SELECT skill_id FROM skills WHERE lower(skill_name)=lower(?)", (name,))
         return row["skill_id"] if row else self._run(
-            "INSERT INTO skills(skill_name, category) VALUES(?,?)", (name, category))
+            "INSERT INTO skills(skill_name, category) VALUES(?,?)", (name, category), returning="skill_id")
 
     def add_skill_entry(self, student_id, name, category, level, mode):
         skill_id = self._skill_id(name.strip(), category)
         table, col = (("student_skills", "level") if mode == "teach"
                       else ("learning_goals", "preferred_level"))
-        self._run(f"INSERT OR REPLACE INTO {table}(student_id, skill_id, {col}) VALUES(?,?,?)",
-                  (student_id, skill_id, level))
+        self._run(
+            f"INSERT INTO {table}(student_id, skill_id, {col}) VALUES(?,?,?) "
+            f"ON CONFLICT(student_id, skill_id) DO UPDATE SET {col}=excluded.{col}",
+            (student_id, skill_id, level))
 
     def remove_skill_entry(self, student_id, mode, entry_id):
         table = "student_skills" if mode == "teach" else "learning_goals"
@@ -311,7 +421,8 @@ class Database:
 
     def save_request(self, sender_id, receiver_id, offered, wanted, date_sent=None):
         rid = self._run("INSERT INTO exchange_requests(sender_id,receiver_id,skill_offered,skill_wanted,status,date_sent) "
-                        "VALUES(?,?,?,?, 'pending', ?)", (sender_id, receiver_id, offered, wanted, date_sent or now_iso()))
+                        "VALUES(?,?,?,?, 'pending', ?)", (sender_id, receiver_id, offered, wanted, date_sent or now_iso()),
+                        returning="request_id")
         return self.get_request(rid)
 
     def get_request(self, rid):
@@ -396,7 +507,7 @@ class Database:
         one = lambda sql: self._one(sql)["c"]
         popular = [dict(r) for r in self._all(
             "SELECT s.skill_name name, COUNT(*) wanted FROM learning_goals lg JOIN skills s ON s.skill_id=lg.skill_id "
-            "GROUP BY s.skill_id ORDER BY wanted DESC LIMIT 5")]
+            "GROUP BY s.skill_id, s.skill_name ORDER BY wanted DESC LIMIT 5")]
         return {"students": one("SELECT COUNT(*) c FROM students"), "skills": one("SELECT COUNT(*) c FROM skills"),
                 "pending_requests": one("SELECT COUNT(*) c FROM exchange_requests WHERE status='pending'"),
                 "accepted_requests": one("SELECT COUNT(*) c FROM exchange_requests WHERE status='accepted'"),

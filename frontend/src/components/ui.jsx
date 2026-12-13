@@ -36,12 +36,12 @@ export function LnuBrand({ size = 'sm', subtitle = false }) {
   return (
     <div className={`inline-flex items-center ${large ? 'gap-3' : 'gap-2.5'}`}>
       <img
-        src="/img/logo.jpg"
+        src="/img/logo.png"
         alt="SkillSync logo"
         className={
           large
-            ? 'h-12 w-12 shrink-0 rounded-xl bg-white object-contain p-0.5 shadow-sm ring-1 ring-black/5'
-            : 'h-8 w-8 shrink-0 rounded-lg bg-white object-contain p-0.5 ring-1 ring-black/5'
+            ? 'h-12 w-12 shrink-0 object-contain'
+            : 'h-8 w-8 shrink-0 object-contain'
         }
       />
       <div className="leading-none">

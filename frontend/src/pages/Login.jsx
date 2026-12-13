@@ -516,9 +516,9 @@ export default function Login({ onLogin }) {
             <div className="mt-2 flex flex-col items-center border-t border-line/70 pt-4 text-center">
               <div className="flex items-center gap-2">
                 <img
-                  src="/img/logo.jpg"
+                  src="/img/logo.png"
                   alt=""
-                  className="h-6 w-6 rounded-md bg-white object-contain p-0.5 shadow-sm ring-1 ring-black/5"
+                  className="h-6 w-6 object-contain"
                 />
                 <span className="text-xs font-bold tracking-wider text-ink/85">SKILLSYNC</span>
               </div>
