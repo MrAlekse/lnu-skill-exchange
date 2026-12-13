@@ -280,7 +280,7 @@ export default function Login({ onLogin }) {
                       className="auth-field group flex w-full items-center justify-center gap-2.5 rounded-full border border-line bg-surface px-5 py-3.5 text-sm font-semibold text-ink transition hover:border-brand-500 hover:bg-brand-50/70 dark:bg-[#2a2a2a] dark:hover:bg-[#323232]"
                     >
                       <GraduationCap className="h-5 w-5 text-blue-600 transition group-hover:scale-105 dark:text-blue-400" aria-hidden />
-                      Login as Student
+                      Login
                     </button>
 
                     <button
@@ -289,7 +289,7 @@ export default function Login({ onLogin }) {
                       className="auth-field group flex w-full items-center justify-center gap-2.5 rounded-full border border-line bg-surface px-5 py-3.5 text-sm font-semibold text-ink transition hover:border-brand-500 hover:bg-brand-50/70 dark:bg-[#2a2a2a] dark:hover:bg-[#323232]"
                     >
                       <UserPlus className="h-5 w-5 text-blue-600 transition group-hover:scale-105 dark:text-blue-400" aria-hidden />
-                      Sign up as Student
+                      Sign up
                     </button>
                   </div>
                 </div>
