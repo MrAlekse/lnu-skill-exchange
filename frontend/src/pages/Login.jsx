@@ -104,8 +104,7 @@ function BluePanel({ view }) {
       {/* Minimal, clean focal content */}
       <div className="relative z-10 my-auto py-8">
         <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-blue-100 backdrop-blur-sm">
-          <Sparkles className="h-3.5 w-3.5 text-amber-300" aria-hidden />
-          {view === 'admin-login' ? 'Creator-Only Console' : 'Campus Peer Learning'}
+          {view === 'admin-login' ? 'Creator-Only Console' : 'Campus Skill Learning'}
         </p>
         <h2 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-white">
           {view === 'admin-login'
@@ -115,13 +114,12 @@ function BluePanel({ view }) {
         <p className="mt-3 max-w-xs text-sm leading-relaxed text-blue-100/80">
           {view === 'admin-login'
             ? 'Exclusive single-administrator portal reserved strictly for the SkillSync creator.'
-            : 'Connect with LNU classmates, trade skills for free, and grow together across every college.'}
+            : 'Connect with LNU students, exchange your skills  and grow together.'}
         </p>
       </div>
 
       <div className="relative z-10 flex items-center justify-between border-t border-white/15 pt-4 text-[11px] text-blue-100/70">
         <span>Tacloban City, Leyte</span>
-        <span>SkillSync</span>
       </div>
     </div>
   )
@@ -325,9 +323,8 @@ export default function Login({ onLogin }) {
                           role="tab"
                           aria-selected={view === id}
                           onClick={() => switchView(id)}
-                          className={`rounded-full px-3.5 py-1.5 transition ${
-                            view === id ? 'bg-brand text-white shadow-sm' : 'text-ink/60 hover:text-ink'
-                          }`}
+                          className={`rounded-full px-3.5 py-1.5 transition ${view === id ? 'bg-brand text-white shadow-sm' : 'text-ink/60 hover:text-ink'
+                            }`}
                         >
                           {lbl}
                         </button>
@@ -346,7 +343,7 @@ export default function Login({ onLogin }) {
 
                   {isSignup && (
                     <Field id="f-name" label="Full name">
-                      <input id="f-name" className="input" value={form.name} onChange={setField('name')} autoComplete="name" placeholder="Juan Dela Cruz" required />
+                      <input id="f-name" className="input" value={form.name} onChange={setField('name')} autoComplete="name" placeholder="Rich Justine Pamatian" required />
                     </Field>
                   )}
 
@@ -358,7 +355,7 @@ export default function Login({ onLogin }) {
                       onChange={setField('username')}
                       autoComplete="username"
                       autoCapitalize="none"
-                      placeholder={isSignup ? 'e.g. juandelacruz' : 'username or you@lnu.edu.ph'}
+                      placeholder={isSignup ? 'e.g. richjustine' : 'username or @lnu.edu.ph'}
                       required
                     />
                   </Field>
@@ -528,19 +525,6 @@ export default function Login({ onLogin }) {
         </div>
       </main>
 
-      {/* Bottom Legal Footer */}
-      <footer className="relative z-10 mt-6 text-center text-[11.5px] leading-5 text-ink/55">
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <span>SkillSync Ecosystem</span>
-          <span aria-hidden>|</span>
-          <button type="button" onClick={() => setShowTerms(true)} className="font-medium text-ink/75 underline-offset-2 hover:text-link hover:underline">
-            Terms and Conditions
-          </button>
-        </div>
-        <p className="mt-0.5 text-[11px] text-ink/45">
-          SkillSync &ndash; Copyright &copy; 2026 Leyte Normal University. All Rights Reserved.
-        </p>
-      </footer>
 
       {/* Bottom-right floating circular Theme Toggle (exact LNU SIMS login placement) */}
       <button
