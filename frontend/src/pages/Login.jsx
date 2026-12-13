@@ -249,12 +249,9 @@ export default function Login({ onLogin }) {
   }
 
   return (
-    <div ref={rootRef} className="relative flex min-h-screen flex-col justify-between px-4 py-6 sm:px-6">
+    <div ref={rootRef} className="relative flex min-h-screen items-center justify-center px-4 py-8 sm:px-6">
       {/* Interactive LNU Building Architectural Background */}
       <NetworkBackground />
-
-      {/* Top spacer for vertical centering */}
-      <div className="h-4" aria-hidden />
 
       {/* Centered Split Login Card (matching LNU SIMS login design) */}
       <main className="relative z-10 mx-auto w-full max-w-[900px]">
@@ -526,13 +523,13 @@ export default function Login({ onLogin }) {
       </main>
 
 
-      {/* Bottom-right floating circular Theme Toggle (exact LNU SIMS login placement) */}
+      {/* Top-right floating circular Theme Toggle */}
       <button
         type="button"
         onClick={toggle}
         aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
         title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-        className="fixed bottom-4 right-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-lift transition hover:scale-105 hover:border-brand-500 dark:bg-[#262626]"
+        className="fixed right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-lift transition hover:scale-105 hover:border-brand-500 dark:bg-[#262626]"
       >
         {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-ink/80" />}
       </button>

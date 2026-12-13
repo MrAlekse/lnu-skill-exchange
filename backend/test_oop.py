@@ -16,6 +16,7 @@ except RequestStateError: pass
 else: raise SystemExit("sender must not accept")
 r.accept(2); assert r.status == "accepted"
 
+os.environ["LNU_SEED_SAMPLES"] = "1"
 db_path = os.path.join(tempfile.mkdtemp(), "t.db")
 c = create_app(db_path).test_client()
 me = dict(name="Kai Tan", username="kai", email="kai@lnu.edu.ph", password="secret1", confirm_password="secret1",

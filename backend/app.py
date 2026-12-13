@@ -10,7 +10,7 @@ from werkzeug.exceptions import HTTPException
 from models import Notification, RequestStateError, Skill
 from services import Database, SkillMatcher
 from services.database import CATEGORIES
-from seed import seed
+from seed import STUDENTS as SAMPLE_STUDENTS, seed
 
 
 MAX_PHOTO_BYTES = 2 * 1024 * 1024
@@ -35,10 +35,14 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
     upload_dir = upload_dir or os.environ.get("LNU_UPLOAD_DIR") or default_uploads
     os.makedirs(upload_dir, exist_ok=True)
     db = Database(db_path)
-    if db.is_empty() and os.environ.get("LNU_SEED_SAMPLES", "1") == "1":
+    seed_samples = os.environ.get("LNU_SEED_SAMPLES", "0") == "1"
+    if db.is_empty() and seed_samples:
         seed(db)
     db.ensure_creator_admin()
     db.remove_sample_student("ella", "ella@lnu.edu.ph")    # sample user removed on request; cleans older databases
+    if not seed_samples:
+        for _name, uname, *_rest in SAMPLE_STUDENTS:
+            db.remove_sample_student(uname, f"{uname}@lnu.edu.ph")
 
     def bearer():
         return request.headers.get("Authorization", "").removeprefix("Bearer ").strip()

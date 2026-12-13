@@ -7,4 +7,13 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: LNU_SEED_SAMPLES
-        value: "1"
+        value: "0"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: skillsync-db
+          property: connectionString
+
+databases:
+  - name: skillsync-db
+    plan: free
+    postgresMajorVersion: "16"
