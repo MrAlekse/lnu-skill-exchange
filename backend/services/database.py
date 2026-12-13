@@ -1,4 +1,3 @@
-"""Database hides every SQL statement (abstraction). The rest of the app calls simple methods."""
 import os
 import sqlite3
 import threading
@@ -10,7 +9,7 @@ from models import (Student, Admin, Credentials, TeachingSkill, LearningGoal,
 CATEGORIES = ["Programming", "Design", "Languages", "Business",
               "Multimedia", "Academic", "Life Skills", "Others"]
 
-# Single Creator Admin defaults (can be overridden via environment variables or changed in Admin Settings)
+
 DEFAULT_CREATOR_NAME = os.environ.get("LNU_ADMIN_NAME", "System Creator")
 DEFAULT_CREATOR_EMAIL = os.environ.get("LNU_ADMIN_EMAIL", "creator@lnu.edu.ph")
 DEFAULT_CREATOR_USERNAME = os.environ.get("LNU_ADMIN_USERNAME", "admin")
@@ -145,7 +144,7 @@ class Database:
                     continue
                 raise
 
-    # ---- tiny private helpers -----------------------------------------------------------
+
     def _all(self, sql, args=()):
         with self._lock:
             if self._is_pg:
@@ -173,7 +172,7 @@ class Database:
     def is_empty(self) -> bool:
         return self._one("SELECT COUNT(*) c FROM students")["c"] == 0
 
-    # ---- students -----------------------------------------------------------------------
+
     def _hydrate(self, row) -> Student:
         sid = row["student_id"]
         teach = [TeachingSkill(r["skill_id"], r["skill_name"], r["category"], r["level"], r["id"])
@@ -199,7 +198,7 @@ class Database:
         return self._hydrate(row) if row else None
 
     def get_student_by_login(self, who):
-        """Find a student by username or by email."""
+
         row = self._one("SELECT * FROM students WHERE username=? OR email=?", (who.strip().lower(),) * 2)
         return self._hydrate(row) if row else None
 
@@ -220,7 +219,7 @@ class Database:
     def set_avatar(self, student_id, filename):
         self._run("UPDATE students SET profile_picture=? WHERE student_id=?", (filename, student_id))
 
-    # ---- persistent media storage (profile photos survive container restarts) -------------
+
     def save_media(self, filename, mime, data: bytes):
         self._run(
             "INSERT INTO media(filename, mime, data, created) VALUES(?,?,?,?) "
@@ -245,7 +244,7 @@ class Database:
                   (Credentials.hash_password(password), student_id))
 
     def remove_sample_student(self, username, email):
-        """Deletes a sample classmate (and everything linked to them) from databases made by older versions."""
+
         row = self._one("SELECT student_id, name FROM students WHERE username=? AND email=?", (username, email))
         if not row:
             return None
@@ -259,7 +258,7 @@ class Database:
         self._run("DELETE FROM students WHERE student_id=?", (sid,))
         return sid
 
-    # ---- login sessions (kept in the database so a server restart does not log everyone out) ----
+
     def add_session(self, token, student_id):
         self._run("INSERT INTO sessions(token, student_id, created) VALUES(?,?,?)", (token, student_id, now_iso()))
 
@@ -279,18 +278,18 @@ class Database:
                   (name, email.lower(), username.lower(), Credentials.hash_password(password), key_hash))
 
     def ensure_creator_admin(self):
-        """Enforces strictly ONE creator-only admin account in the database."""
+
         rows = self._all("SELECT * FROM admins ORDER BY admin_id ASC")
         if not rows:
             self.add_admin(DEFAULT_CREATOR_NAME, DEFAULT_CREATOR_EMAIL, DEFAULT_CREATOR_USERNAME,
                            DEFAULT_CREATOR_PASSWORD, DEFAULT_CREATOR_KEY)
             return self.get_sole_admin()
-        # Enforce strictly one admin row: remove any accidental extra rows
+
         if len(rows) > 1:
             keep_id = rows[0]["admin_id"]
             self._run("DELETE FROM admins WHERE admin_id != ?", (keep_id,))
         sole = rows[0]
-        # Upgrade legacy seeded default admin rows to the current Creator Admin defaults
+
         if sole["username"] == "creator_admin" or (sole["username"] == "admin" and not (sole["creator_key"] or "")):
             self._run(
                 "UPDATE admins SET name=?, email=?, username=?, password=?, creator_key=? WHERE admin_id=?",
@@ -341,7 +340,7 @@ class Database:
         self._run("UPDATE admins SET creator_key=? WHERE admin_id=?",
                   (Credentials.hash_password(creator_key), admin_id))
 
-    # ---- creator admin user management ----------------------------------------------------
+
     def admin_update_student(self, student_id, name, username, email, course, year, bio, online):
         self._run(
             "UPDATE students SET name=?, username=?, email=?, course=?, year=?, bio=?, online=? WHERE student_id=?",
@@ -373,7 +372,7 @@ class Database:
         self._run("UPDATE exchange_requests SET status=? WHERE request_id=?", (status, rid))
         return self.get_request(rid)
 
-    # ---- skills -------------------------------------------------------------------------
+
     def _skill_id(self, name, category):
         row = self._one("SELECT skill_id FROM skills WHERE lower(skill_name)=lower(?)", (name,))
         return row["skill_id"] if row else self._run(
@@ -410,7 +409,7 @@ class Database:
             "SELECT s.category, COUNT(*) n FROM student_skills ss JOIN skills s ON s.skill_id=ss.skill_id GROUP BY s.category")}
         return [{"name": c, "count": counts.get(c, 0)} for c in CATEGORIES]
 
-    # ---- exchange requests ----------------------------------------------------------------
+
     _REQ_SQL = ("SELECT r.*, a.name sender_name, b.name receiver_name FROM exchange_requests r "
                 "JOIN students a ON a.student_id=r.sender_id JOIN students b ON b.student_id=r.receiver_id ")
 
@@ -446,7 +445,7 @@ class Database:
         return row["request_id"] if row else None
 
     def latest_status_between(self, a, b):
-        """Status of the newest request between two students in either direction, or None."""
+
         row = self._one("SELECT status FROM exchange_requests WHERE (sender_id=? AND receiver_id=?) OR "
                         "(sender_id=? AND receiver_id=?) ORDER BY date_sent DESC LIMIT 1", (a, b, b, a))
         return row["status"] if row else None
@@ -455,7 +454,7 @@ class Database:
         return self._one("SELECT COUNT(*) c FROM exchange_requests WHERE receiver_id=? AND status='pending'",
                          (student_id,))["c"]
 
-    # ---- notifications --------------------------------------------------------------------
+
     def add_notification(self, student_id, kind, actor_name, skill="", created_at=None, is_read=0):
         self._run("INSERT INTO notifications(student_id,kind,actor_name,skill,is_read,date_created) VALUES(?,?,?,?,?,?)",
                   (student_id, kind, actor_name, skill, is_read, created_at or now_iso()))
@@ -474,7 +473,7 @@ class Database:
     def mark_notifications_read(self, student_id):
         self._run("UPDATE notifications SET is_read=1 WHERE student_id=?", (student_id,))
 
-    # ---- messages -------------------------------------------------------------------------
+
     def add_message(self, sender_id, receiver_id, body, date_sent=None, is_read=0):
         self._run("INSERT INTO messages(sender_id,receiver_id,body,is_read,date_sent) VALUES(?,?,?,?,?)",
                   (sender_id, receiver_id, body, is_read, date_sent or now_iso()))
@@ -502,7 +501,7 @@ class Database:
         return [{"id": r["message_id"], "mine": r["sender_id"] == student_id, "body": r["body"],
                  "date": r["date_sent"]} for r in rows]
 
-    # ---- reports --------------------------------------------------------------------------
+
     def get_stats(self) -> dict:
         one = lambda sql: self._one(sql)["c"]
         popular = [dict(r) for r in self._all(

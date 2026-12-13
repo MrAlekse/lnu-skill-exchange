@@ -1,4 +1,3 @@
-/** @type {import('tailwindcss').Config} */
 const v = (name) => `rgb(var(--${name}) / <alpha-value>)`
 
 export default {

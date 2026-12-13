@@ -2,7 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Modern Web Guidance: support light & dark schemes via color-scheme + meta override */
 :root {
   color-scheme: light dark;
   --page: 245 247 251;
@@ -27,7 +26,6 @@
   color-scheme: light;
 }
 
-/* LNU SIMS Dark Mode: sleek obsidian & charcoal neutral palette */
 .dark {
   --page: 18 18 18;
   --surface: 28 28 28;
@@ -57,7 +55,6 @@ body {
   outline-offset: 2px;
 }
 
-/* Native <dialog> modal scroll containment (kept in @layer base so Tailwind utilities win) */
 @layer base {
   dialog.app-dialog {
     padding: 0;
@@ -107,7 +104,6 @@ dialog.app-dialog::backdrop {
   }
 }
 
-/* Responsive Admin Data Table using @container query (Modern Web Guidance) */
 .admin-table-wrap {
   overflow: auto;
   max-inline-size: 100%;
@@ -161,7 +157,6 @@ dialog.app-dialog::backdrop {
   }
 }
 
-/* Room for mobile bottom bar */
 .pb-safe {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }

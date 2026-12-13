@@ -25,11 +25,10 @@ function getTodayLabel() {
   }
 }
 
-/* Atmospheric Midnight Mountain Greeting Banner (recreating the LNU SIMS hero banner) */
 export function GreetingBanner({ firstName, subtitle, actions }) {
   return (
     <section className="hero relative overflow-hidden rounded-2xl bg-[#0e1a3a] px-6 py-7 text-white shadow-card sm:px-8 sm:py-8">
-      {/* Layered geometric mountain night-sky illustration */}
+
       <svg
         viewBox="0 0 900 220"
         preserveAspectRatio="none"
@@ -49,22 +48,22 @@ export function GreetingBanner({ firstName, subtitle, actions }) {
         </defs>
         <rect width="900" height="220" fill="url(#sims-sky)" />
         <rect width="900" height="220" fill="url(#sims-moon)" />
-        {/* Twinkling night stars */}
+
         {[
           [90, 32, 1.3], [190, 52, 1], [310, 24, 1.5], [440, 44, 1.1],
           [560, 28, 1.6], [680, 54, 1.2], [790, 30, 1.4], [855, 62, 1],
         ].map(([cx, cy, r], i) => (
           <circle key={i} cx={cx} cy={cy} r={r} fill="#e0f2fe" opacity="0.65" />
         ))}
-        {/* Distant range */}
+
         <path d="M0 220 L120 120 L230 175 L380 110 L510 180 L650 75 L790 165 L900 105 L900 220 Z" fill="#172e54" opacity="0.65" />
-        {/* Mid teal/slate mountain facets */}
+
         <path d="M160 220 L300 95 L430 220 Z" fill="#114b5f" opacity="0.55" />
         <path d="M300 95 L350 220 L430 220 Z" fill="#0d3b4c" opacity="0.7" />
         <path d="M470 220 L635 55 L780 220 Z" fill="#1d5b73" opacity="0.65" />
         <path d="M635 55 L695 220 L780 220 Z" fill="#0e3a52" opacity="0.82" />
         <path d="M680 220 L815 92 L900 185 L900 220 Z" fill="#164e63" opacity="0.65" />
-        {/* Subtle foreground ridge */}
+
         <path d="M0 220 L85 155 L180 220 Z" fill="#0b2545" opacity="0.75" />
         <path d="M740 220 L875 128 L900 155 L900 220 Z" fill="#0f766e" opacity="0.38" />
       </svg>
@@ -87,7 +86,6 @@ export function GreetingBanner({ firstName, subtitle, actions }) {
   )
 }
 
-/* 4-Card KPI Stat Row matching Images 1 & 3 */
 function StatCard({ icon: Icon, iconBg, label, value, sub, onClick }) {
   return (
     <button
@@ -105,7 +103,6 @@ function StatCard({ icon: Icon, iconBg, label, value, sub, onClick }) {
   )
 }
 
-/* Profile Update Status card matching Images 1 & 3 */
 function ProfileUpdateStatus({ checklist, go }) {
   const entries = [
     { key: 'Basic info', label: 'Personal Information', icon: User, target: 'settings' },
@@ -156,13 +153,12 @@ function ProfileUpdateStatus({ checklist, go }) {
   )
 }
 
-/* Current Skill Exchange Details + Blue Action Card + Best Match Card (mirroring Images 1 & 3) */
 function ExchangeOverviewColumn({ user, topMatch, go }) {
   const ready = user.teach.length > 0 && user.learn.length > 0
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Current Exchange Details card */}
+
       <section className="card p-5">
         <h2 className="text-[15px] font-bold text-ink">Current Exchange Details</h2>
         <div className="mt-3.5 flex flex-wrap items-center gap-2">
@@ -196,7 +192,6 @@ function ExchangeOverviewColumn({ user, topMatch, go }) {
         </div>
       </section>
 
-      {/* Two side-by-side highlight tiles (matching blue Enrollment Status + Previous GWA) */}
       <div className="grid grid-cols-2 gap-3.5">
         <button
           type="button"
@@ -226,7 +221,6 @@ function ExchangeOverviewColumn({ user, topMatch, go }) {
   )
 }
 
-/* Recommended Partners Section */
 function RecommendedPartners({ people, go, requestExchange, cancelRequest }) {
   return (
     <section className="card p-5">
@@ -316,7 +310,6 @@ function RecommendedPartners({ people, go, requestExchange, cancelRequest }) {
   )
 }
 
-/* Right Column Top Widget: Recent Activities (matching Announcements panel in Images 1 & 3) */
 function ActivitiesWidget({ items }) {
   return (
     <section className="card flex min-h-[260px] flex-col p-5">
@@ -348,7 +341,6 @@ function ActivitiesWidget({ items }) {
   )
 }
 
-/* Right Column Bottom Widget: Skill Categories (matching Dates to Remember list in Images 1 & 3) */
 function CategoriesWidget({ items, go }) {
   return (
     <section className="card p-5">
@@ -391,7 +383,7 @@ export default function Dashboard({ dash, go, requestExchange, cancelRequest }) 
   return (
     <Reveal className="space-y-5">
       <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
-        {/* Left Main Column */}
+
         <div className="space-y-5">
           <GreetingBanner
             firstName={firstName}
@@ -415,7 +407,6 @@ export default function Dashboard({ dash, go, requestExchange, cancelRequest }) 
             }
           />
 
-          {/* 4 KPI Stat Cards */}
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
             <StatCard
               icon={BookOpen}
@@ -451,13 +442,11 @@ export default function Dashboard({ dash, go, requestExchange, cancelRequest }) 
             />
           </div>
 
-          {/* 2-Column Middle Detail Cards */}
           <div className="grid gap-4 lg:grid-cols-2">
             <ExchangeOverviewColumn user={user} topMatch={topMatch} go={go} />
             <ProfileUpdateStatus checklist={dash.checklist} go={go} />
           </div>
 
-          {/* Recommended Partners */}
           <RecommendedPartners
             people={dash.recommended}
             go={go}
@@ -466,7 +455,6 @@ export default function Dashboard({ dash, go, requestExchange, cancelRequest }) 
           />
         </div>
 
-        {/* Right Widget Column */}
         <div className="space-y-5">
           <ActivitiesWidget items={dash.activities} />
           <CategoriesWidget items={dash.categories} go={go} />

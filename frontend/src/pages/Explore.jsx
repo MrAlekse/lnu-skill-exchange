@@ -12,7 +12,7 @@ export default function Explore({ params, user, requestExchange, go }) {
   useEffect(() => {
     const t = setTimeout(() => {
       api('/skills?' + new URLSearchParams({ q, category })).then(setRows).catch(() => setRows([]))
-      // remember the filter in the address bar, so a refresh shows the same results
+
       history.replaceState(null, '', '#/explore' + (q || category ? '?' + new URLSearchParams(Object.fromEntries(Object.entries({ q, category }).filter(([, v]) => v))) : ''))
     }, 200)
     return () => clearTimeout(t)

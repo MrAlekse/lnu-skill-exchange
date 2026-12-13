@@ -1,9 +1,3 @@
-"""SkillMatcher hides the compatibility formula from the rest of the app (abstraction).
-
-Formula from the proposal:  40% partner can teach me + 40% I can teach partner + 20% level fit.
-"""
-
-
 class SkillMatcher:
     W_TEACH_ME, W_TEACH_THEM, W_LEVEL = 0.40, 0.40, 0.20
 
@@ -12,7 +6,7 @@ class SkillMatcher:
 
     @staticmethod
     def _coverage(goals, offers):
-        """Share of `goals` that appear in `offers`, plus how many of those pairs fit the level."""
+
         by_skill = {s.skill_id: s for s in offers}
         hits = [(g, by_skill[g.skill_id]) for g in goals if g.skill_id in by_skill]
         fit = sum(1 for goal, offer in hits if offer.level_rank >= goal.level_rank)

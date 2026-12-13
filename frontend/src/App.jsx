@@ -35,7 +35,7 @@ function TermsPage() {
 export default function App() {
   const [dash, setDash] = useState(null)
   const [adminData, setAdminData] = useState(null)
-  const [auth, setAuth] = useState(() => (getToken() ? getRole() : null)) // null | 'student' | 'admin'
+  const [auth, setAuth] = useState(() => (getToken() ? getRole() : null))
   const route = useRoute()
   const [toast, setToast] = useState(null)
   const [confirm, setConfirm] = useState(null)
@@ -103,7 +103,7 @@ export default function App() {
     if (!ok) return
     try {
       await api(isAdmin ? '/auth/admin/logout' : '/auth/logout', { method: 'POST' })
-    } catch { /* token may already be invalid */ }
+    } catch {}
     clearAuth()
     setDash(null)
     setAdminData(null)

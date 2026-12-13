@@ -1,4 +1,3 @@
-"""Flask API for LNU Skill Exchange. Routes stay thin; the real work is done by the model classes."""
 import re
 import secrets
 import os
@@ -14,11 +13,11 @@ from seed import STUDENTS as SAMPLE_STUDENTS, seed
 
 
 MAX_PHOTO_BYTES = 2 * 1024 * 1024
-PHOTO_TYPES = {b"\x89PNG\r\n\x1a\n": "png", b"\xff\xd8\xff": "jpg"}     # file signatures, not just the name
+PHOTO_TYPES = {b"\x89PNG\r\n\x1a\n": "png", b"\xff\xd8\xff": "jpg"}
 
 
 def photo_kind(data: bytes):
-    """Returns 'png' or 'jpg' when the bytes really are a PNG or JPEG image, otherwise None."""
+
     return next((ext for sig, ext in PHOTO_TYPES.items() if data.startswith(sig)), None)
 
 
@@ -39,7 +38,7 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
     if db.is_empty() and seed_samples:
         seed(db)
     db.ensure_creator_admin()
-    db.remove_sample_student("ella", "ella@lnu.edu.ph")    # sample user removed on request; cleans older databases
+    db.remove_sample_student("ella", "ella@lnu.edu.ph")
     if not seed_samples:
         for _name, uname, *_rest in SAMPLE_STUDENTS:
             db.remove_sample_student(uname, f"{uname}@lnu.edu.ph")
@@ -83,12 +82,12 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
                 "pending_request_id": db.pending_request_id(me.id, s.id)}
 
     def public(student):
-        """What other students may see about someone (no email address)."""
+
         d = student.to_dict()
         d.pop("email", None)
         return d
 
-    # ---- auth ---------------------------------------------------------------------------
+
     @app.post("/api/auth/login")
     def login():
         data = request.get_json(silent=True) or {}
@@ -125,7 +124,7 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
         db.remove_session(bearer())
         return jsonify({"ok": True})
 
-    # ---- profile ------------------------------------------------------------------------
+
     @app.get("/api/me")
     @login_required
     def me():
@@ -178,7 +177,7 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
             return Response(data, mimetype=mime, headers={"Cache-Control": "public, max-age=86400"})
         return send_from_directory(upload_dir, name, max_age=86400)
 
-    # ---- settings -----------------------------------------------------------------------
+
     @app.put("/api/me/account")
     @login_required
     def update_account():
@@ -206,7 +205,7 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
         db.save_password(g.me.id, new)
         return jsonify({"ok": True})
 
-    # ---- other students' profiles ---------------------------------------------------------
+
     @app.get("/api/students/<int:sid>")
     @login_required
     def view_student(sid):
@@ -224,7 +223,7 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
                         "incoming_request_id": db.pending_request_id(sid, g.me.id),
                         "last_status": db.latest_status_between(g.me.id, sid)})
 
-    # ---- dashboard ----------------------------------------------------------------------
+
     @app.get("/api/dashboard")
     @login_required
     def dashboard():
@@ -253,7 +252,7 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
         db.mark_notifications_read(g.me.id)
         return jsonify({"ok": True})
 
-    # ---- skills -------------------------------------------------------------------------
+
     @app.get("/api/skills")
     @login_required
     def explore():
@@ -269,7 +268,7 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
         if d.get("mode") not in ("teach", "learn"):
             return fail("Choose whether you teach or want to learn this skill.")
         try:
-            Skill(0, name, category, d.get("level", "Beginner"))      # validates the level
+            Skill(0, name, category, d.get("level", "Beginner"))
         except ValueError as err:
             return fail(str(err))
         db.add_skill_entry(g.me.id, name, category, d.get("level", "Beginner"), d["mode"])
@@ -283,7 +282,7 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
         db.remove_skill_entry(g.me.id, mode, entry_id)
         return jsonify(db.get_student(g.me.id).to_dict())
 
-    # ---- exchange requests --------------------------------------------------------------
+
     @app.get("/api/requests")
     @login_required
     def list_requests():
@@ -315,7 +314,7 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
         if action not in ("accept", "reject", "cancel"):
             return fail("Unknown action.")
         try:
-            getattr(req, action)(g.me.id)           # polymorphic call into the state machine
+            getattr(req, action)(g.me.id)
         except RequestStateError as err:
             return fail(str(err), 409)
         db.update_request_status(req)
@@ -324,7 +323,7 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
             db.add_notification(req.sender_id, kind, g.me.name, req.skill_wanted)
         return jsonify(req.to_dict())
 
-    # ---- messages -----------------------------------------------------------------------
+
     @app.get("/api/messages")
     @login_required
     def threads():
@@ -366,7 +365,7 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
                   if q and s.id != g.me.id and q in s.name.lower()][:5]
         return jsonify({"people": people, "skills": db.list_offerings(q)[:8] if q else []})
 
-    # ---- creator-only admin auth & user management --------------------------------------
+
     @app.post("/api/auth/admin/login")
     def admin_login():
         data = request.get_json(silent=True) or {}

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 
-/* Theme choice: 'light', 'dark' or 'system'. Syncs <meta name="color-scheme">, .dark class, and cross-tab storage. */
 const KEY = 'lnu_theme'
 const TEXT_KEY = 'lnu_text'
 const media = () => window.matchMedia('(prefers-color-scheme: dark)')
@@ -23,7 +22,7 @@ export function setTheme(choice) {
   try {
     if (choice === 'system') localStorage.removeItem(KEY)
     else localStorage.setItem(KEY, choice)
-  } catch { /* ignore storage errors */ }
+  } catch {}
   apply(choice)
   listeners.forEach((fn) => fn())
 }
@@ -32,7 +31,7 @@ export function setLargeText(on) {
   largeText = on
   try {
     localStorage.setItem(TEXT_KEY, on ? 'large' : 'normal')
-  } catch { /* ignore */ }
+  } catch {}
   document.documentElement.classList.toggle('text-large', on)
   listeners.forEach((fn) => fn())
 }

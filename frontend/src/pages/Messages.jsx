@@ -6,7 +6,6 @@ import { Avatar, Empty, Modal, PageTitle, Spinner } from '../components/ui.jsx'
 const time = (iso) => { try { return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) } catch { return '' } }
 const day = (iso) => { try { return new Date(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) } catch { return '' } }
 
-/* Pick anyone to start a new conversation with (best partners first). */
 function NewChat({ onPick, onClose }) {
   const [people, setPeople] = useState(null)
   const [q, setQ] = useState('')
@@ -32,9 +31,9 @@ function NewChat({ onPick, onClose }) {
 }
 
 export default function Messages({ refresh, notify, params, go }) {
-  const partnerId = params.with ? Number(params.with) : null       // kept in the address bar, so a refresh reopens the same chat
+  const partnerId = params.with ? Number(params.with) : null
   const [threads, setThreads] = useState(null)
-  const [chat, setChat] = useState(null)                           // { partner, messages }
+  const [chat, setChat] = useState(null)
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
   const [picker, setPicker] = useState(false)
@@ -49,7 +48,7 @@ export default function Messages({ refresh, notify, params, go }) {
     setChat(null)
     loadChat(partnerId).then(() => { loadThreads(); refresh() }).catch((err) => { notify(err.message, false); go('messages') })
   }, [partnerId])
-  useEffect(() => {                                                // check for new messages every few seconds
+  useEffect(() => {
     const t = setInterval(() => {
       if (document.hidden) return
       loadThreads()

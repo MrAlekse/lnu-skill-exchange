@@ -1,8 +1,3 @@
-"""Notifications: one base class, one subclass per kind.
-
-Polymorphism: every subclass answers text() and icon() in its own way, so the dashboard just
-loops over notifications and calls .text() without any if/else on the kind.
-"""
 from datetime import datetime, timezone
 
 

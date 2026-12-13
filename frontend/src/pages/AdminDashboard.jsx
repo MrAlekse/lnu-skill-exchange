@@ -28,7 +28,6 @@ function StatTile({ icon: Icon, iconBg, label, value, sub, onClick }) {
   )
 }
 
-/* Native <dialog> modal allowing the Creator Admin to edit any user's profile, password & skills */
 function EditUserModal({ user, categories, onClose, onSaved, notify, ask }) {
   const [target, setTarget] = useState(user)
   const [form, setForm] = useState({
@@ -138,7 +137,7 @@ function EditUserModal({ user, categories, onClose, onSaved, notify, ask }) {
   return (
     <Modal title={`Edit User: ${target.name}`} onClose={onClose} wide>
       <div className="space-y-6">
-        {/* User header & photo removal */}
+
         <div className="card-inner flex flex-wrap items-center justify-between gap-3 p-3.5">
           <div className="flex items-center gap-3">
             <Avatar person={target} size="h-12 w-12" text="text-sm" dot />
@@ -154,7 +153,6 @@ function EditUserModal({ user, categories, onClose, onSaved, notify, ask }) {
           )}
         </div>
 
-        {/* Profile & Account Data Form */}
         <form onSubmit={saveUser} className="space-y-3.5">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -219,7 +217,6 @@ function EditUserModal({ user, categories, onClose, onSaved, notify, ask }) {
           </div>
         </form>
 
-        {/* Manage User's Teaching & Learning Skills */}
         <div className="space-y-3 border-t border-line pt-5">
           <h2 className="text-sm font-bold text-ink">Manage User Skills</h2>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -295,7 +292,6 @@ function EditUserModal({ user, categories, onClose, onSaved, notify, ask }) {
   )
 }
 
-/* Responsive Semantic Users Table (Modern Web Guidance @container stacked layout) */
 function UsersTable({ users, onEdit, onDelete }) {
   return (
     <div
@@ -372,7 +368,6 @@ function UsersTable({ users, onEdit, onDelete }) {
   )
 }
 
-/* Creator Admin Security & Settings View */
 function AdminSettings({ admin, notify, refresh }) {
   const [acct, setAcct] = useState({ name: admin.name, username: admin.username, email: admin.email })
   const [sec, setSec] = useState({ current_password: '', new_password: '', confirm_password: '', new_creator_key: '' })
@@ -625,7 +620,6 @@ export default function AdminDashboard({ page, data, go, notify, refresh, ask, o
     )
   }
 
-  /* Default: admin-overview (LNU SIMS 2-column dashboard layout) */
   return (
     <div className="space-y-5">
       <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
@@ -679,7 +673,6 @@ export default function AdminDashboard({ page, data, go, notify, refresh, ask, o
             />
           </div>
 
-          {/* Quick User Management Table */}
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
@@ -698,7 +691,6 @@ export default function AdminDashboard({ page, data, go, notify, refresh, ask, o
           </section>
         </div>
 
-        {/* Right Widget Column */}
         <div className="space-y-5">
           <section className="card p-5">
             <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink">

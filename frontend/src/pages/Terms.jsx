@@ -1,6 +1,5 @@
 import { ShieldCheck } from 'lucide-react'
 
-/* Terms and Conditions shown on the sign-up form, login footer, and in-app Terms page. */
 export const TERMS = [
   ['Who can join', 'SkillSync is intended for students of Leyte Normal University. Provide your accurate name and a valid email address you can access.'],
   ['Keep your account safe', 'Do not share your password with anyone. You are responsible for all activity under your account. Notify the System Creator immediately if you suspect unauthorized access.'],
@@ -25,7 +24,6 @@ export default function TermsText() {
         <strong className="text-ink">SkillSync</strong>. By registering or continuing to use this platform, you acknowledge and agree to all rules below.
       </p>
 
-      {/* Highlighted Creator-Only Admin Disclosure */}
       <div className="rounded-xl border border-blue-200 bg-blue-50/80 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-amber-500/20 dark:text-amber-400">

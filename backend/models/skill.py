@@ -1,11 +1,3 @@
-"""Skill hierarchy.
-
-Inheritance   : TeachingSkill and LearningGoal extend Skill.
-Polymorphism  : badge() and describe() are overridden, so the UI can treat both the same way.
-Encapsulation : the level is private and can only change through update_level().
-"""
-
-
 class Skill:
     LEVELS = ("Beginner", "Intermediate", "Advanced")
     LONG_NAMES = {"Python": "Programming (Python)", "Excel": "Microsoft Excel"}

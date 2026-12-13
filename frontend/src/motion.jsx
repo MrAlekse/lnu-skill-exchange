@@ -6,8 +6,6 @@ gsap.registerPlugin(ScrollTrigger)
 
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Fades the page title in, then lifts every .card / [data-scroll] into view as it scrolls on screen.
- *  `extra(gsap, ScrollTrigger, root)` lets a page add its own animations. Skipped for reduced motion. */
 export function useReveal(ref, deps = [], extra) {
   useLayoutEffect(() => {
     if (!ref.current || reducedMotion()) return
@@ -22,7 +20,7 @@ export function useReveal(ref, deps = [], extra) {
       extra?.(gsap, ScrollTrigger, ref.current)
     }, ref)
     return () => ctx.revert()
-  }, deps) // eslint-disable-line react-hooks/exhaustive-deps
+  }, deps)
 }
 
 export function Reveal({ deps = [], extra, className = '', children }) {

@@ -22,7 +22,6 @@ function Skills({ title, icon: Icon, items, highlight = [] }) {
   )
 }
 
-/* "View profile": what a student's public page looks like. Opened from names and photos all over the site. */
 export default function StudentProfile({ params, go, requestExchange, cancelRequest }) {
   const [p, setP] = useState(null)
   const [missing, setMissing] = useState(false)

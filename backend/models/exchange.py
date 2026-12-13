@@ -1,6 +1,3 @@
-"""ExchangeRequest with a small state machine. The status is private (encapsulation)."""
-
-
 class RequestStateError(Exception):
     pass
 

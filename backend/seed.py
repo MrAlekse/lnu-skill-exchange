@@ -1,8 +1,6 @@
-"""Sample classmates for an empty database."""
 import secrets
 
 
-# name, username, course, year, bio, online, teach[(skill, cat, level)], learn[(skill, cat, level)]
 STUDENTS = [
     ("Jayden Reyes", "jayden", "BSIT", "3rd Year", "Code, coffee, repeat.", 1,
      [("Python", "Programming", "Advanced"), ("Web Dev", "Programming", "Advanced"), ("Data Analysis", "Programming", "Intermediate")],
@@ -26,8 +24,7 @@ STUDENTS = [
 
 
 def seed(db):
-    """Adds a few sample classmates so Explore and Find a Match are not empty on day one.
-    They get random passwords, so nobody can log in as them. There is no demo login."""
+
     for name, username, course, year, bio, online, teach, learn in STUDENTS:
         s = db.add_student(name, username, f"{username}@lnu.edu.ph", secrets.token_hex(16),
                            course, year, bio, "", online)

@@ -77,7 +77,6 @@ function Links({ page, go, badges = {}, onLogout, after, isAdmin = false }) {
         />
       ))}
 
-      {/* ADDITIONAL SETTINGS divider (matching LNU SIMS sidebar) */}
       <div className="flex items-center gap-2 px-3 pb-1 pt-5">
         <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink/40">
           Additional Settings
@@ -153,7 +152,6 @@ export default function Sidebar(props) {
   )
 }
 
-/* Mobile slide-in navigation drawer */
 export function MobileDrawer({ open, onClose, ...props }) {
   useEffect(() => {
     if (!open) return
@@ -193,7 +191,6 @@ export function MobileDrawer({ open, onClose, ...props }) {
   )
 }
 
-/* Mobile bottom quick-navigation bar */
 const STUDENT_TABS = [
   { id: 'dashboard', label: 'Home', icon: LayoutGrid },
   { id: 'explore', label: 'Explore', icon: Compass },

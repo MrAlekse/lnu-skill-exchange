@@ -12,7 +12,7 @@ export default function TopBar({ user, unread = 0, go, onSearch, onMenu, isAdmin
 
   return (
     <header className="fixed inset-x-0 top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-line bg-surface px-3 sm:px-5">
-      {/* Left: Mobile Menu + LNU Brand Logo */}
+
       <div className="flex items-center gap-2.5">
         <button
           type="button"
@@ -36,7 +36,6 @@ export default function TopBar({ user, unread = 0, go, onSearch, onMenu, isAdmin
         )}
       </div>
 
-      {/* Center/Right: Search + Notification Bell + Theme Toggle */}
       <div className="flex items-center gap-2.5">
         {!isAdmin && (
           <form

@@ -30,7 +30,6 @@ export const STATUS = {
   cancelled: { label: 'Cancelled', cls: 'bg-zinc-200 text-zinc-700 dark:bg-zinc-700/60 dark:text-zinc-300' },
 }
 
-/* SkillSync brand mark & wordmark */
 export function LnuBrand({ size = 'sm', subtitle = false }) {
   const large = size === 'lg'
   return (
@@ -127,7 +126,6 @@ export const Spinner = ({ label = 'Loading...' }) => (
   </div>
 )
 
-/* Native <dialog> modal with showModal(), Esc/backdrop dismissal & scroll containment (Modern Web Guidance) */
 export function Modal({ title, onClose, children, wide = false }) {
   const dialogRef = useRef(null)
   const titleId = useId()
@@ -145,7 +143,6 @@ export function Modal({ title, onClose, children, wide = false }) {
     dlg.addEventListener('cancel', handleCancel)
     dlg.addEventListener('close', handleClose)
 
-    /* Light-dismiss fallback for browsers without native closedby="any" (e.g. Safari) */
     let pressedOutside = false
     const outside = (e) => {
       const r = dlg.getBoundingClientRect()

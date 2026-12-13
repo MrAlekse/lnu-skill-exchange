@@ -53,7 +53,6 @@ const EMPTY_STUDENT = { name: '', username: '', email: '', course: '', year: '',
 const EMPTY_ADMIN = { username: '', password: '', creator_key: '' }
 const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Irregular']
 
-/* Left Royal Blue Showcase Panel — faithful to LNU SIMS login card with interactive hover sheen */
 function BluePanel({ view }) {
   const panelRef = useRef(null)
   const [spot, setSpot] = useState({ x: 50, y: 50, active: false })
@@ -78,7 +77,7 @@ function BluePanel({ view }) {
         background: 'linear-gradient(140deg, #000080 0%, #0004bf 46%, #0b16f5 100%)',
       }}
     >
-      {/* Interactive pointer-reactive light sheen */}
+
       <div
         className="pointer-events-none absolute inset-0 transition-opacity duration-300"
         style={{
@@ -88,20 +87,17 @@ function BluePanel({ view }) {
         aria-hidden
       />
 
-      {/* Subtle architectural line watermark echoing the LNU building */}
       <div
         className="pointer-events-none absolute inset-0 bg-cover bg-bottom opacity-[0.14] mix-blend-screen"
         style={{ backgroundImage: 'url(/img/lnu-building-bg.png)', filter: 'invert(1)' }}
         aria-hidden
       />
 
-      {/* Subtle corner badge */}
       <div className="relative z-10 flex items-center gap-2 text-xs font-medium tracking-wide text-blue-100/80">
         <span className="h-2 w-2 rounded-full bg-sky-300 shadow-[0_0_8px_#7dd3fc]" />
         Leyte Normal University
       </div>
 
-      {/* Minimal, clean focal content */}
       <div className="relative z-10 my-auto py-8">
         <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-blue-100 backdrop-blur-sm">
           {view === 'admin-login' ? 'Creator-Only Console' : 'Campus Skill Learning'}
@@ -128,7 +124,7 @@ function BluePanel({ view }) {
 const isAdminHash = () => /^#\/?(admin-login|creator-login)\b/i.test(window.location.hash)
 
 export default function Login({ onLogin }) {
-  // views: 'choose' | 'student-login' | 'student-signup' | 'admin-login' (hidden)
+
   const [view, setView] = useState(() => (isAdminHash() ? 'admin-login' : 'choose'))
   const [form, setForm] = useState(EMPTY_STUDENT)
   const [adminForm, setAdminForm] = useState(EMPTY_ADMIN)
@@ -250,28 +246,25 @@ export default function Login({ onLogin }) {
 
   return (
     <div ref={rootRef} className="relative flex min-h-screen items-center justify-center px-4 py-8 sm:px-6">
-      {/* Interactive LNU Building Architectural Background */}
+
       <NetworkBackground />
 
-      {/* Centered Split Login Card (matching LNU SIMS login design) */}
       <main className="relative z-10 mx-auto w-full max-w-[900px]">
         <div
           ref={cardRef}
           className="grid overflow-hidden rounded-[26px] border border-line/90 bg-surface shadow-login md:min-h-[520px] md:grid-cols-2"
         >
-          {/* Left vibrant royal blue panel */}
+
           <BluePanel view={view} />
 
-          {/* Right auth panel */}
           <div className="flex flex-col justify-between bg-surface p-6 sm:p-9 dark:bg-[#202020]">
-            {/* Brand Logo Header (5 rapid clicks opens hidden Creator Admin login) */}
+
             <div className="flex flex-col items-center text-center">
               <div onClick={handleBrandClick} className="cursor-default select-none">
                 <LnuBrand size="lg" subtitle />
               </div>
             </div>
 
-            {/* Body Content based on active view */}
             <div className="my-6 flex-1 flex flex-col justify-center">
               {view === 'choose' && (
                 <div className="mx-auto w-full max-w-[330px] text-center">
@@ -506,7 +499,6 @@ export default function Login({ onLogin }) {
               )}
             </div>
 
-            {/* Bottom Credit Mark */}
             <div className="mt-2 flex flex-col items-center border-t border-line/70 pt-4 text-center">
               <div className="flex items-center gap-2">
                 <img
@@ -522,8 +514,6 @@ export default function Login({ onLogin }) {
         </div>
       </main>
 
-
-      {/* Top-right floating circular Theme Toggle */}
       <button
         type="button"
         onClick={toggle}

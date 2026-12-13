@@ -10,7 +10,7 @@ export default function AvatarCropModal({ file, onCancel, onConfirm, uploading =
   const [imgSize, setImgSize] = useState(null)
   const [zoom, setZoom] = useState(1)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
-  const [step, setStep] = useState('crop') // 'crop' | 'confirm'
+  const [step, setStep] = useState('crop')
   const [croppedUrl, setCroppedUrl] = useState('')
   const [croppedFile, setCroppedFile] = useState(null)
 
@@ -161,7 +161,7 @@ export default function AvatarCropModal({ file, onCancel, onConfirm, uploading =
                   className="pointer-events-none absolute max-w-none"
                 />
               )}
-              {/* Circular avatar framing guide */}
+
               <div
                 aria-hidden
                 className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-white/90"

@@ -1,14 +1,3 @@
-"""Person hierarchy.
-
-OOP concepts shown here
------------------------
-* Constructor     : every class builds itself in __init__ and Student/Admin call super().__init__().
-* Encapsulation   : passwords live in a private Credentials object (self.__credentials);
-                    outside code can only call check_password().
-* Inheritance     : Student and Admin inherit id / name / email from Person.
-* Polymorphism    : show_info() and to_dict() are declared on Person and overridden differently
-                    in Student and Admin.
-"""
 from abc import ABC, abstractmethod
 import hashlib
 import hmac
@@ -16,10 +5,10 @@ import os
 
 
 class Credentials:
-    """Encapsulates a salted PBKDF2 hash. The plain password is never stored."""
+
 
     def __init__(self, stored_hash: str):
-        self.__stored = stored_hash                      # private attribute
+        self.__stored = stored_hash
 
     @staticmethod
     def hash_password(password: str, salt: str | None = None) -> str:
@@ -36,7 +25,7 @@ class Credentials:
 
 
 class Person(ABC):
-    """Abstract parent: the data every user of the system shares."""
+
 
     def __init__(self, person_id: int | None, name: str, email: str):
         self._id = person_id
@@ -67,28 +56,28 @@ class Person(ABC):
 class Student(Person):
     def __init__(self, person_id, name, email, password_hash, course="", year="",
                  bio="", avatar="", online=False, teach_skills=None, learn_goals=None, username=""):
-        super().__init__(person_id, name, email)             # constructor chaining
+        super().__init__(person_id, name, email)
         self.username = username
-        self.__credentials = Credentials(password_hash)      # private
+        self.__credentials = Credentials(password_hash)
         self.course = course
         self.year = year
         self.bio = bio
         self.avatar = avatar
         self.online = bool(online)
-        self.teach_skills = list(teach_skills or [])         # list[TeachingSkill]
-        self.learn_goals = list(learn_goals or [])           # list[LearningGoal]
+        self.teach_skills = list(teach_skills or [])
+        self.learn_goals = list(learn_goals or [])
 
-    # ---- encapsulated password handling -------------------------------------------------
+
     def check_password(self, password: str) -> bool:
         return self.__credentials.verify(password)
 
     def password_hash(self) -> str:
         return self.__credentials.export()
 
-    # ---- behaviour -----------------------------------------------------------------------
+
     @property
     def program(self) -> str:
-        """Short label such as 'BSIT' shown under the name."""
+
         return self.course
 
     def profile_checklist(self) -> dict:
@@ -106,7 +95,7 @@ class Student(Person):
         return round(100 * sum(checks.values()) / len(checks))
 
     def update_profile(self, **fields):
-        # The photo is changed only through the upload route, which checks that it is a real PNG or JPEG.
+
         for key in ("course", "year", "bio"):
             if key in fields and fields[key] is not None:
                 setattr(self, key, str(fields[key]).strip())
@@ -127,8 +116,7 @@ class Student(Person):
 
 
 class Admin(Person):
-    """Sole System Creator administrator account.
-    Encapsulates both the salted password hash and the creator-only access key hash."""
+
 
     def __init__(self, person_id, name, email, username, password_hash, creator_key_hash=""):
         super().__init__(person_id, name, email)

@@ -2,11 +2,6 @@ import { useEffect, useRef } from 'react'
 import { reducedMotion } from '../motion.jsx'
 import { useTheme } from '../theme.js'
 
-/* Interactive LNU main building architectural background:
-   - Uses the uploaded LNU building line-art sketch (/img/lnu-building-bg.png)
-   - Adapts cleanly between crisp white Light Mode and obsidian inverted Dark Mode
-   - Pointer-tracked smooth 3D parallax + glowing blueprint spotlight reveal
-   - Interactive HTML5 canvas with gentle nodes, cursor links, and click ripple waves */
 export default function NetworkBackground() {
   const { isDark } = useTheme()
   const isDarkRef = useRef(isDark)
@@ -47,7 +42,6 @@ export default function NetworkBackground() {
       const dark = isDarkRef.current
       ctx.clearRect(0, 0, w, h)
 
-      /* Smooth damped pointer interpolation for parallax & spotlight */
       if (!still) {
         smooth.nx += (mouse.nx - smooth.nx) * 0.06
         smooth.ny += (mouse.ny - smooth.ny) * 0.06
@@ -76,11 +70,9 @@ export default function NetworkBackground() {
         }
       }
 
-      /* Update click ripples */
       for (const p of pulses) { p.r += 5.2; p.a -= 0.014 }
       pulses = pulses.filter((p) => p.a > 0)
 
-      /* Update node physics */
       for (const a of nodes) {
         if (!still) {
           a.x += a.vx
@@ -102,7 +94,6 @@ export default function NetworkBackground() {
         }
       }
 
-      /* Draw constellation edges & nodes tailored for Light vs Dark mode */
       const lineBase = dark ? '96, 165, 250' : '37, 99, 235'
       const cursorLine = dark ? '224, 172, 58' : '29, 78, 216'
       const dotMain = dark ? 'rgba(147, 197, 253, 0.55)' : 'rgba(37, 99, 235, 0.32)'
@@ -138,7 +129,6 @@ export default function NetworkBackground() {
         ctx.fill()
       }
 
-      /* Draw expanding click ripples */
       for (const p of pulses) {
         ctx.strokeStyle = `rgba(${cursorLine}, ${p.a})`
         ctx.lineWidth = 1.5
@@ -186,7 +176,7 @@ export default function NetworkBackground() {
 
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden bg-[#ffffff] transition-colors duration-300 dark:bg-[#111111]" aria-hidden>
-      {/* Base LNU architectural line-art sketch (image 5) */}
+
       <div
         ref={baseLayerRef}
         className="absolute -inset-6 bg-cover bg-center bg-no-repeat transition-opacity duration-300 will-change-transform"
@@ -197,7 +187,6 @@ export default function NetworkBackground() {
         }}
       />
 
-      {/* Interactive pointer-following illuminated architectural blueprint spotlight */}
       <div
         ref={glowLayerRef}
         className="absolute -inset-6 bg-cover bg-center bg-no-repeat opacity-0 transition-opacity duration-200 will-change-transform"
@@ -209,7 +198,6 @@ export default function NetworkBackground() {
         }}
       />
 
-      {/* Soft edge vignette so the centered login card always has clean contrast */}
       <div
         className="absolute inset-0"
         style={{
@@ -219,7 +207,6 @@ export default function NetworkBackground() {
         }}
       />
 
-      {/* Interactive constellation + click ripple canvas */}
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
     </div>
   )

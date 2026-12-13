@@ -13,7 +13,6 @@ export const clearAuth = () => {
 const SERVER_DOWN =
   "Can't reach the Python server. Open a second terminal, go to the backend folder, run python app.py, then try again."
 
-/** Calls the Flask API. Pass `form` (a FormData) to upload a file instead of sending JSON. */
 export async function api(path, { method = 'GET', body, form } = {}) {
   const token = getToken()
   let res
