@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRightLeft, GraduationCap, Lightbulb, MessageSquare, Pencil, UserX, Undo2 } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, GraduationCap, Lightbulb, MessageSquare, Pencil, Star, UserX, Undo2 } from 'lucide-react'
 import { api } from '../api.js'
-import { Avatar, CATEGORY_STYLE, Empty, Spinner, STATUS } from '../components/ui.jsx'
+import { Avatar, CATEGORY_STYLE, Empty, Spinner, StarRow, STATUS } from '../components/ui.jsx'
 
 function Skills({ title, icon: Icon, items, highlight = [] }) {
   return (
@@ -43,6 +43,12 @@ export default function StudentProfile({ params, go, requestExchange, cancelRequ
           <div className="min-w-0 flex-1 text-center sm:text-left">
             <h1 className="text-2xl font-semibold sm:text-3xl">{p.name}</h1>
             <p className="text-sm text-ink/65">@{p.username} &bull; {[p.course, p.year].filter(Boolean).join(' • ') || 'LNU student'} {p.online && <span className="ml-1 text-emerald-600 dark:text-emerald-400">&bull; Online now</span>}</p>
+            {p.rating_count > 0 && (
+              <div className="mt-1.5 inline-flex items-center gap-2 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                <StarRow rating={p.rating_avg} size="h-3.5 w-3.5" />
+                <span>{p.rating_avg} ({p.rating_count} review{p.rating_count === 1 ? '' : 's'})</span>
+              </div>
+            )}
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             {p.is_me ? (
@@ -66,6 +72,50 @@ export default function StudentProfile({ params, go, requestExchange, cancelRequ
           </section>
           <Skills title="Can teach" icon={GraduationCap} items={p.teach} highlight={p.they_teach_me || []} />
           <Skills title="Wants to learn" icon={Lightbulb} items={p.learn} highlight={p.i_teach_them || []} />
+          <section className="card p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-lg font-semibold">
+                <Star className="h-5 w-5 text-amber-400" aria-hidden /> Ratings &amp; Comments
+              </h2>
+              {p.rating_count > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                  ★ {p.rating_avg} / 5 ({p.rating_count})
+                </span>
+              )}
+            </div>
+            {(!p.reviews || p.reviews.length === 0) ? (
+              <p className="text-sm text-ink/60">No reviews yet. Ratings and comments appear after completed skill exchanges.</p>
+            ) : (
+              <ul className="space-y-3">
+                {p.reviews.map((rv) => (
+                  <li key={rv.id} className="card-inner p-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <Avatar person={{ name: rv.reviewer_name, avatar: rv.reviewer_avatar }} size="h-9 w-9" text="text-xs" />
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => go('student', { id: rv.reviewer_id })}
+                            className="text-sm font-semibold text-ink hover:text-link hover:underline"
+                          >
+                            {rv.reviewer_name}
+                          </button>
+                          <p className="text-[11px] text-ink/50">
+                            {new Date(rv.date_created).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                            {rv.skill_wanted && <> &middot; {rv.skill_wanted}</>}
+                          </p>
+                        </div>
+                      </div>
+                      <StarRow rating={rv.rating} size="h-3.5 w-3.5" />
+                    </div>
+                    {rv.comment && (
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink/80">{rv.comment}</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
         {!p.is_me && (
           <section className="card h-fit p-5">

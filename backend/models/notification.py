@@ -66,3 +66,31 @@ class RequestRejected(Notification):
 
     def text(self):
         return f"{self.actor_name} declined your request to learn {self.skill}"
+
+
+class ExchangeCompleted(Notification):
+    kind, icon = "exchange_completed", "check"
+
+    def text(self):
+        return f"{self.actor_name} marked your {self.skill or 'skill'} exchange as completed. Leave a rating!"
+
+
+class SessionScheduled(Notification):
+    kind, icon = "session_scheduled", "calendar"
+
+    def text(self):
+        return f"{self.actor_name} scheduled a tutoring meetup session ({self.skill})"
+
+
+class SessionCheckIn(Notification):
+    kind, icon = "session_checkin", "map"
+
+    def text(self):
+        return f"{self.actor_name} shared their meetup check-in location ({self.skill})"
+
+
+class ReviewReceived(Notification):
+    kind, icon = "review_received", "star"
+
+    def text(self):
+        return f"{self.actor_name} left you a rating and comment ({self.skill})"

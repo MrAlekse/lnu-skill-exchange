@@ -212,8 +212,11 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
         other = db.get_student(sid)
         if not other:
             return fail("We couldn't find that student.", 404)
+        rating = db.rating_summary(sid)
+        reviews = db.list_reviews_for_student(sid)
         if other.id == g.me.id:
-            return jsonify({**g.me.to_dict(), "is_me": True})
+            return jsonify({**g.me.to_dict(), "is_me": True,
+                            "rating_avg": rating["avg"], "rating_count": rating["count"], "reviews": reviews})
         match = next((m for m in SkillMatcher(db.list_students()).rank_matches(g.me) if m["student"].id == sid), None)
         return jsonify({**public(other), "is_me": False,
                         "compatibility": match["percent"] if match else 0,
@@ -221,7 +224,8 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
                         "i_teach_them": match["i_teach_them"] if match else [],
                         "pending_request_id": db.pending_request_id(g.me.id, sid),
                         "incoming_request_id": db.pending_request_id(sid, g.me.id),
-                        "last_status": db.latest_status_between(g.me.id, sid)})
+                        "last_status": db.latest_status_between(g.me.id, sid),
+                        "rating_avg": rating["avg"], "rating_count": rating["count"], "reviews": reviews})
 
 
     @app.get("/api/dashboard")
@@ -229,8 +233,11 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
     def dashboard():
         me_ = g.me
         matcher = SkillMatcher(db.list_students())
+        upcoming = [s for s in db.list_tutor_sessions(me_.id) if s["request_status"] == "accepted"]
         return jsonify({
             "user": me_.to_dict(),
+            "rating": db.rating_summary(me_.id),
+            "upcoming_sessions": upcoming,
             "checklist": me_.profile_checklist(),
             "recommended": [match_payload(me_, m) for m in matcher.get_recommendations(me_, 4)],
             "activities": [n.to_dict() for n in db.list_notifications(me_.id, 3)],
@@ -283,12 +290,35 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
         return jsonify(db.get_student(g.me.id).to_dict())
 
 
+    def enrich_request(req, me_id):
+        partner_id = req.receiver_id if req.sender_id == me_id else req.sender_id
+        return {
+            **req.to_dict(),
+            "session": db.get_tutor_session(req.request_id),
+            "my_review": db.get_review_for_request(req.request_id, me_id),
+            "partner_review": db.get_review_for_request(req.request_id, partner_id),
+        }
+
+    def parse_coord(val, low, high):
+        if val is None or val == "":
+            return None
+        try:
+            num = float(val)
+        except (TypeError, ValueError):
+            raise ValueError("Invalid coordinates.")
+        if not (low <= num <= high):
+            raise ValueError("Coordinates out of range.")
+        return num
+
     @app.get("/api/requests")
     @login_required
     def list_requests():
         reqs = db.list_requests(g.me.id)
-        return jsonify({"received": [r.to_dict() for r in reqs if r.receiver_id == g.me.id],
-                        "sent": [r.to_dict() for r in reqs if r.sender_id == g.me.id]})
+        return jsonify({
+            "received": [enrich_request(r, g.me.id) for r in reqs if r.receiver_id == g.me.id],
+            "sent": [enrich_request(r, g.me.id) for r in reqs if r.sender_id == g.me.id],
+            "sessions": db.list_tutor_sessions(g.me.id),
+        })
 
     @app.post("/api/requests")
     @login_required
@@ -303,7 +333,7 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
         offered = d.get("skill_offered") or (g.me.teach_skills[0].name if g.me.teach_skills else "")
         req = db.save_request(g.me.id, other.id, offered, wanted)
         db.add_notification(other.id, "request_received", g.me.name, wanted)
-        return jsonify(req.to_dict()), 201
+        return jsonify(enrich_request(req, g.me.id)), 201
 
     @app.post("/api/requests/<int:rid>/<action>")
     @login_required
@@ -311,7 +341,7 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
         req = db.get_request(rid)
         if not req or g.me.id not in (req.sender_id, req.receiver_id):
             return fail("Request not found.", 404)
-        if action not in ("accept", "reject", "cancel"):
+        if action not in ("accept", "reject", "cancel", "complete"):
             return fail("Unknown action.")
         try:
             getattr(req, action)(g.me.id)
@@ -321,7 +351,92 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
         if action in ("accept", "reject"):
             kind = "request_approved" if action == "accept" else "request_rejected"
             db.add_notification(req.sender_id, kind, g.me.name, req.skill_wanted)
-        return jsonify(req.to_dict())
+        elif action == "complete":
+            other_id = req.receiver_id if g.me.id == req.sender_id else req.sender_id
+            db.add_notification(other_id, "exchange_completed", g.me.name, req.skill_wanted or req.skill_offered)
+        return jsonify(enrich_request(req, g.me.id))
+
+    @app.post("/api/requests/<int:rid>/review")
+    @login_required
+    def submit_review(rid):
+        req = db.get_request(rid)
+        if not req or g.me.id not in (req.sender_id, req.receiver_id):
+            return fail("Request not found.", 404)
+        if req.status != "completed":
+            return fail("You can only rate and comment after the skill exchange is completed.", 409)
+        d = request.get_json(silent=True) or {}
+        try:
+            rating = int(d.get("rating", 0))
+        except (TypeError, ValueError):
+            rating = 0
+        if not (1 <= rating <= 5):
+            return fail("Please choose a rating between 1 and 5 stars.")
+        comment = (d.get("comment") or "").strip()
+        if len(comment) > 500:
+            return fail("Keep your comment under 500 characters.")
+        partner_id = req.receiver_id if g.me.id == req.sender_id else req.sender_id
+        db.save_review(rid, g.me.id, partner_id, rating, comment)
+        db.add_notification(partner_id, "review_received", g.me.name, f"{rating}/5 stars")
+        return jsonify(enrich_request(req, g.me.id)), 201
+
+    @app.post("/api/requests/<int:rid>/session")
+    @login_required
+    def schedule_session(rid):
+        req = db.get_request(rid)
+        if not req or g.me.id not in (req.sender_id, req.receiver_id):
+            return fail("Request not found.", 404)
+        if req.status != "accepted":
+            return fail("You can only schedule a meetup for an accepted exchange.", 409)
+        d = request.get_json(silent=True) or {}
+        session_date = (d.get("session_date") or "").strip()
+        session_time = (d.get("session_time") or "").strip()
+        location_name = (d.get("location_name") or "").strip()
+        location_notes = (d.get("location_notes") or "").strip()
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", session_date):
+            return fail("Please pick a valid meetup date.")
+        if not re.fullmatch(r"\d{2}:\d{2}", session_time):
+            return fail("Please pick a valid meetup time.")
+        if not location_name or len(location_name) > 150:
+            return fail("Please enter a meetup location (up to 150 characters).")
+        if len(location_notes) > 300:
+            return fail("Location notes must be under 300 characters.")
+        try:
+            duration = int(d.get("duration_mins", 60))
+            if not (15 <= duration <= 360):
+                raise ValueError()
+        except (TypeError, ValueError):
+            return fail("Session duration must be between 15 and 360 minutes.")
+        try:
+            lat = parse_coord(d.get("lat"), -90.0, 90.0)
+            lng = parse_coord(d.get("lng"), -180.0, 180.0)
+        except ValueError as err:
+            return fail(str(err))
+        db.save_tutor_session(rid, g.me.id, session_date, session_time, duration,
+                              location_name, location_notes, lat, lng)
+        other_id = req.receiver_id if g.me.id == req.sender_id else req.sender_id
+        db.add_notification(other_id, "session_scheduled", g.me.name,
+                            f"{session_date} {session_time} @ {location_name}")
+        return jsonify(enrich_request(req, g.me.id)), 201
+
+    @app.post("/api/requests/<int:rid>/session/checkin")
+    @login_required
+    def checkin_session(rid):
+        req = db.get_request(rid)
+        if not req or g.me.id not in (req.sender_id, req.receiver_id):
+            return fail("Request not found.", 404)
+        session = db.get_tutor_session(rid)
+        if not session:
+            return fail("No tutoring session has been scheduled for this exchange yet.", 404)
+        d = request.get_json(silent=True) or {}
+        try:
+            lat = parse_coord(d.get("lat"), -90.0, 90.0)
+            lng = parse_coord(d.get("lng"), -180.0, 180.0)
+        except ValueError as err:
+            return fail(str(err))
+        db.checkin_tutor_session(rid, g.me.id == req.sender_id, lat, lng)
+        other_id = req.receiver_id if g.me.id == req.sender_id else req.sender_id
+        db.add_notification(other_id, "session_checkin", g.me.name, session["location_name"])
+        return jsonify(enrich_request(req, g.me.id))
 
 
     @app.get("/api/messages")
@@ -497,7 +612,7 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
     def admin_update_request(rid):
         d = request.get_json(silent=True) or {}
         status = (d.get("status") or "").strip().lower()
-        if status not in ("pending", "accepted", "rejected", "cancelled"):
+        if status not in ("pending", "accepted", "rejected", "cancelled", "completed"):
             return fail("Invalid status.")
         req = db.get_request(rid)
         if not req:

@@ -562,6 +562,7 @@ export default function AdminDashboard({ page, data, go, notify, refresh, ask, o
                     >
                       <option value="pending">Pending</option>
                       <option value="accepted">Accepted</option>
+                      <option value="completed">Completed</option>
                       <option value="rejected">Declined</option>
                       <option value="cancelled">Cancelled</option>
                     </select>

@@ -1,8 +1,9 @@
 import {
-  AlertCircle, ArrowRight, ArrowRightLeft, BookOpen, CheckCircle2,
-  Clock, GraduationCap, Lightbulb, RefreshCw, Sparkles, Undo2, User,
+  AlertCircle, ArrowRight, ArrowRightLeft, BookOpen, Calendar, CheckCircle2,
+  Clock, GraduationCap, Lightbulb, MapPin, RefreshCw, Sparkles, Undo2, User,
 } from 'lucide-react'
 import { Avatar, CATEGORY_STYLE, ACTIVITY_ICON } from '../components/ui.jsx'
+import { formatSessionDateTime } from '../components/LocationTrackerModal.jsx'
 import { Reveal } from '../motion.jsx'
 
 function getGreeting() {
@@ -456,6 +457,44 @@ export default function Dashboard({ dash, go, requestExchange, cancelRequest }) 
         </div>
 
         <div className="space-y-5">
+          {dash.upcoming_sessions?.length > 0 && (
+            <section className="card p-5">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink">
+                  <Calendar className="h-4 w-4 text-link" aria-hidden /> Upcoming Meetups
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => go('requests', { tab: 'sessions' })}
+                  className="text-xs font-semibold text-link hover:underline"
+                >
+                  View all
+                </button>
+              </div>
+              <ul className="space-y-2.5">
+                {dash.upcoming_sessions.slice(0, 3).map((s) => (
+                  <li key={s.id} className="card-inner space-y-1 p-3 text-xs">
+                    <p className="font-semibold text-ink">{s.partner_name}</p>
+                    <p className="flex items-center gap-1 text-ink/70">
+                      <Clock className="h-3.5 w-3.5 text-link" aria-hidden />
+                      {formatSessionDateTime(s.session_date, s.session_time)}
+                    </p>
+                    <p className="flex items-center gap-1 text-ink/70">
+                      <MapPin className="h-3.5 w-3.5 text-emerald-500" aria-hidden />
+                      <span className="truncate">{s.location_name}</span>
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => go('requests', { tab: 'sessions' })}
+                      className="pt-1 font-semibold text-link hover:underline"
+                    >
+                      Open Location Tracker &rarr;
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <ActivitiesWidget items={dash.activities} />
           <CategoriesWidget items={dash.categories} go={go} />
         </div>

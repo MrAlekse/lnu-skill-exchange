@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import {
   Code2, Palette, Globe, Briefcase, Play, BookOpen, Heart, MoreHorizontal,
-  ArrowRightLeft, MessageSquare, Check, X, Bell, Loader2,
+  ArrowRightLeft, MessageSquare, Check, X, Bell, Loader2, Calendar, MapPin, Star,
 } from 'lucide-react'
 
 export const CATEGORY_STYLE = {
@@ -21,13 +21,32 @@ export const ACTIVITY_ICON = {
   check: { icon: Check, cls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400' },
   x: { icon: X, cls: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400' },
   bell: { icon: Bell, cls: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400' },
+  calendar: { icon: Calendar, cls: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400' },
+  map: { icon: MapPin, cls: 'bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400' },
+  star: { icon: Star, cls: 'bg-amber-50 text-amber-500 dark:bg-amber-500/15 dark:text-amber-400' },
 }
 
 export const STATUS = {
   pending: { label: 'Waiting for reply', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' },
   accepted: { label: 'Accepted', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300' },
+  completed: { label: 'Completed', cls: 'bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300' },
   rejected: { label: 'Declined', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' },
   cancelled: { label: 'Cancelled', cls: 'bg-zinc-200 text-zinc-700 dark:bg-zinc-700/60 dark:text-zinc-300' },
+}
+
+export function StarRow({ rating = 0, size = 'h-4 w-4' }) {
+  const rounded = Math.round(rating)
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-label={`${rating} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Star
+          key={n}
+          className={`${size} ${n <= rounded ? 'fill-amber-400 text-amber-400' : 'text-ink/20 dark:text-zinc-600'}`}
+          aria-hidden
+        />
+      ))}
+    </span>
+  )
 }
 
 export function LnuBrand({ size = 'sm', subtitle = false }) {

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Camera, Check, Circle, Eye, Trash2 } from 'lucide-react'
 import { api } from '../api.js'
 import AvatarCropModal from '../components/AvatarCropModal.jsx'
-import { Avatar, PageTitle } from '../components/ui.jsx'
+import { Avatar, PageTitle, StarRow } from '../components/ui.jsx'
 import { Reveal } from '../motion.jsx'
 
 const TYPES = ['image/png', 'image/jpeg']
@@ -80,6 +80,16 @@ export default function Profile({ dash, notify, refresh, go, ask }) {
               <div className="text-center sm:text-left">
                 <p className="font-semibold">{u.name}</p>
                 <p className="text-sm text-ink/60">@{u.username} &bull; {u.email}</p>
+                {dash.rating?.count > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => go('student', { id: u.id })}
+                    className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600 hover:underline dark:text-amber-400"
+                  >
+                    <StarRow rating={dash.rating.avg} size="h-3.5 w-3.5" />
+                    <span>{dash.rating.avg} ({dash.rating.count} review{dash.rating.count === 1 ? '' : 's'})</span>
+                  </button>
+                )}
                 <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
                   <button className="btn" onClick={() => file.current?.click()} disabled={!!preview}><Camera className="h-4 w-4" aria-hidden /> {preview ? 'Uploading...' : u.avatar ? 'Change photo' : 'Add a photo'}</button>
                   {u.avatar && <button className="btn-ghost" onClick={removePhoto}><Trash2 className="h-4 w-4" aria-hidden /> Remove</button>}

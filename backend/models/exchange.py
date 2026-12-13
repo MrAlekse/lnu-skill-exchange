@@ -3,7 +3,7 @@ class RequestStateError(Exception):
 
 
 class ExchangeRequest:
-    PENDING, ACCEPTED, REJECTED, CANCELLED = "pending", "accepted", "rejected", "cancelled"
+    PENDING, ACCEPTED, REJECTED, CANCELLED, COMPLETED = "pending", "accepted", "rejected", "cancelled", "completed"
 
     def __init__(self, request_id, sender_id, receiver_id, skill_offered, skill_wanted,
                  status="pending", date_sent=None, sender_name="", receiver_name=""):
@@ -42,6 +42,13 @@ class ExchangeRequest:
         if by_id != self.sender_id:
             raise RequestStateError("Only the sender can cancel a request.")
         self.__status = self.CANCELLED
+
+    def complete(self, by_id):
+        if self.__status != self.ACCEPTED:
+            raise RequestStateError("Only an accepted exchange can be marked completed.")
+        if by_id not in (self.sender_id, self.receiver_id):
+            raise RequestStateError("Only participants can complete this exchange.")
+        self.__status = self.COMPLETED
 
     def to_dict(self) -> dict:
         return {"id": self.request_id, "sender_id": self.sender_id, "receiver_id": self.receiver_id,

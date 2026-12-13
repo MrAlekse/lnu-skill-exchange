@@ -47,6 +47,18 @@ CREATE TABLE IF NOT EXISTS admin_sessions(
   token TEXT PRIMARY KEY, admin_id INTEGER NOT NULL, created TEXT);
 CREATE TABLE IF NOT EXISTS media(
   filename TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, created TEXT);
+CREATE TABLE IF NOT EXISTS reviews(
+  review_id INTEGER PRIMARY KEY AUTOINCREMENT, request_id INTEGER NOT NULL, reviewer_id INTEGER NOT NULL,
+  reviewee_id INTEGER NOT NULL, rating INTEGER NOT NULL, comment TEXT DEFAULT '', date_created TEXT,
+  UNIQUE(request_id, reviewer_id));
+CREATE TABLE IF NOT EXISTS tutor_sessions(
+  session_id INTEGER PRIMARY KEY AUTOINCREMENT, request_id INTEGER UNIQUE NOT NULL, scheduled_by INTEGER NOT NULL,
+  session_date TEXT NOT NULL, session_time TEXT NOT NULL, duration_mins INTEGER DEFAULT 60,
+  location_name TEXT NOT NULL, location_notes TEXT DEFAULT '', lat REAL, lng REAL,
+  checkin_sender INTEGER DEFAULT 0, checkin_receiver INTEGER DEFAULT 0,
+  sender_lat REAL, sender_lng REAL, sender_checkin_at TEXT DEFAULT '',
+  receiver_lat REAL, receiver_lng REAL, receiver_checkin_at TEXT DEFAULT '',
+  updated_at TEXT);
 """
 
 SCHEMA_PG = [
@@ -80,6 +92,18 @@ SCHEMA_PG = [
       token TEXT PRIMARY KEY, admin_id INTEGER NOT NULL, created TEXT)""",
     """CREATE TABLE IF NOT EXISTS media(
       filename TEXT PRIMARY KEY, mime TEXT NOT NULL, data BYTEA NOT NULL, created TEXT)""",
+    """CREATE TABLE IF NOT EXISTS reviews(
+      review_id SERIAL PRIMARY KEY, request_id INTEGER NOT NULL, reviewer_id INTEGER NOT NULL,
+      reviewee_id INTEGER NOT NULL, rating INTEGER NOT NULL, comment TEXT DEFAULT '', date_created TEXT,
+      UNIQUE(request_id, reviewer_id))""",
+    """CREATE TABLE IF NOT EXISTS tutor_sessions(
+      session_id SERIAL PRIMARY KEY, request_id INTEGER UNIQUE NOT NULL, scheduled_by INTEGER NOT NULL,
+      session_date TEXT NOT NULL, session_time TEXT NOT NULL, duration_mins INTEGER DEFAULT 60,
+      location_name TEXT NOT NULL, location_notes TEXT DEFAULT '', lat DOUBLE PRECISION, lng DOUBLE PRECISION,
+      checkin_sender INTEGER DEFAULT 0, checkin_receiver INTEGER DEFAULT 0,
+      sender_lat DOUBLE PRECISION, sender_lng DOUBLE PRECISION, sender_checkin_at TEXT DEFAULT '',
+      receiver_lat DOUBLE PRECISION, receiver_lng DOUBLE PRECISION, receiver_checkin_at TEXT DEFAULT '',
+      updated_at TEXT)""",
 ]
 
 
@@ -356,6 +380,8 @@ class Database:
         self._run("DELETE FROM notifications WHERE student_id=? OR actor_name=?", (student_id, row["name"]))
         self._run("DELETE FROM student_skills WHERE student_id=?", (student_id,))
         self._run("DELETE FROM learning_goals WHERE student_id=?", (student_id,))
+        self._run("DELETE FROM reviews WHERE reviewer_id=? OR reviewee_id=?", (student_id, student_id))
+        self._run("DELETE FROM tutor_sessions WHERE request_id IN (SELECT request_id FROM exchange_requests WHERE sender_id=? OR receiver_id=?)", (student_id, student_id))
         self._run("DELETE FROM exchange_requests WHERE sender_id=? OR receiver_id=?", (student_id, student_id))
         self._run("DELETE FROM messages WHERE sender_id=? OR receiver_id=?", (student_id, student_id))
         self._run("DELETE FROM sessions WHERE student_id=?", (student_id,))
@@ -500,6 +526,133 @@ class Database:
                          "ORDER BY date_sent", (student_id, partner_id, partner_id, student_id))
         return [{"id": r["message_id"], "mine": r["sender_id"] == student_id, "body": r["body"],
                  "date": r["date_sent"]} for r in rows]
+
+    def save_review(self, request_id, reviewer_id, reviewee_id, rating, comment=""):
+        self._run(
+            "INSERT INTO reviews(request_id, reviewer_id, reviewee_id, rating, comment, date_created) "
+            "VALUES(?,?,?,?,?,?) "
+            "ON CONFLICT(request_id, reviewer_id) DO UPDATE SET rating=excluded.rating, comment=excluded.comment, date_created=excluded.date_created",
+            (request_id, reviewer_id, reviewee_id, int(rating), comment.strip(), now_iso()))
+        return self.get_review_for_request(request_id, reviewer_id)
+
+    def get_review_for_request(self, request_id, reviewer_id):
+        r = self._one(
+            "SELECT rv.*, st.name reviewer_name, st.profile_picture reviewer_avatar "
+            "FROM reviews rv JOIN students st ON st.student_id=rv.reviewer_id "
+            "WHERE rv.request_id=? AND rv.reviewer_id=?",
+            (request_id, reviewer_id))
+        if not r:
+            return None
+        avatar = f"/api/uploads/{r['reviewer_avatar']}" if r["reviewer_avatar"] else ""
+        return {"id": r["review_id"], "request_id": r["request_id"], "reviewer_id": r["reviewer_id"],
+                "reviewee_id": r["reviewee_id"], "reviewer_name": r["reviewer_name"], "reviewer_avatar": avatar,
+                "rating": r["rating"], "comment": r["comment"], "date_created": r["date_created"]}
+
+    def list_reviews_for_student(self, student_id):
+        rows = self._all(
+            "SELECT rv.*, st.name reviewer_name, st.profile_picture reviewer_avatar, "
+            "er.skill_offered, er.skill_wanted "
+            "FROM reviews rv "
+            "JOIN students st ON st.student_id=rv.reviewer_id "
+            "LEFT JOIN exchange_requests er ON er.request_id=rv.request_id "
+            "WHERE rv.reviewee_id=? ORDER BY rv.date_created DESC",
+            (student_id,))
+        out = []
+        for r in rows:
+            avatar = f"/api/uploads/{r['reviewer_avatar']}" if r["reviewer_avatar"] else ""
+            out.append({"id": r["review_id"], "request_id": r["request_id"], "reviewer_id": r["reviewer_id"],
+                        "reviewer_name": r["reviewer_name"], "reviewer_avatar": avatar,
+                        "rating": r["rating"], "comment": r["comment"],
+                        "skill_offered": r["skill_offered"] or "", "skill_wanted": r["skill_wanted"] or "",
+                        "date_created": r["date_created"]})
+        return out
+
+    def rating_summary(self, student_id):
+        row = self._one("SELECT COUNT(*) c, AVG(rating) a FROM reviews WHERE reviewee_id=?", (student_id,))
+        count = row["c"] or 0
+        avg = round(float(row["a"]), 1) if count and row["a"] is not None else None
+        return {"avg": avg, "count": count}
+
+    @staticmethod
+    def _to_session(r) -> dict:
+        return {
+            "id": r["session_id"],
+            "request_id": r["request_id"],
+            "scheduled_by": r["scheduled_by"],
+            "session_date": r["session_date"],
+            "session_time": r["session_time"],
+            "duration_mins": r["duration_mins"],
+            "location_name": r["location_name"],
+            "location_notes": r["location_notes"] or "",
+            "lat": r["lat"],
+            "lng": r["lng"],
+            "checkin_sender": bool(r["checkin_sender"]),
+            "checkin_receiver": bool(r["checkin_receiver"]),
+            "sender_lat": r["sender_lat"],
+            "sender_lng": r["sender_lng"],
+            "sender_checkin_at": r["sender_checkin_at"] or "",
+            "receiver_lat": r["receiver_lat"],
+            "receiver_lng": r["receiver_lng"],
+            "receiver_checkin_at": r["receiver_checkin_at"] or "",
+            "updated_at": r["updated_at"] or "",
+        }
+
+    def save_tutor_session(self, request_id, scheduled_by, session_date, session_time,
+                           duration_mins, location_name, location_notes="", lat=None, lng=None):
+        self._run(
+            "INSERT INTO tutor_sessions(request_id, scheduled_by, session_date, session_time, duration_mins, "
+            "location_name, location_notes, lat, lng, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) "
+            "ON CONFLICT(request_id) DO UPDATE SET scheduled_by=excluded.scheduled_by, "
+            "session_date=excluded.session_date, session_time=excluded.session_time, "
+            "duration_mins=excluded.duration_mins, location_name=excluded.location_name, "
+            "location_notes=excluded.location_notes, lat=excluded.lat, lng=excluded.lng, "
+            "checkin_sender=0, checkin_receiver=0, sender_lat=NULL, sender_lng=NULL, sender_checkin_at='', "
+            "receiver_lat=NULL, receiver_lng=NULL, receiver_checkin_at='', updated_at=excluded.updated_at",
+            (request_id, scheduled_by, session_date, session_time, int(duration_mins),
+             location_name.strip(), location_notes.strip(), lat, lng, now_iso()))
+        return self.get_tutor_session(request_id)
+
+    def get_tutor_session(self, request_id):
+        r = self._one("SELECT * FROM tutor_sessions WHERE request_id=?", (request_id,))
+        return self._to_session(r) if r else None
+
+    def checkin_tutor_session(self, request_id, is_sender: bool, lat=None, lng=None):
+        ts = now_iso()
+        if is_sender:
+            self._run(
+                "UPDATE tutor_sessions SET checkin_sender=1, sender_lat=?, sender_lng=?, sender_checkin_at=?, updated_at=? WHERE request_id=?",
+                (lat, lng, ts, ts, request_id))
+        else:
+            self._run(
+                "UPDATE tutor_sessions SET checkin_receiver=1, receiver_lat=?, receiver_lng=?, receiver_checkin_at=?, updated_at=? WHERE request_id=?",
+                (lat, lng, ts, ts, request_id))
+        return self.get_tutor_session(request_id)
+
+    def list_tutor_sessions(self, student_id):
+        rows = self._all(
+            "SELECT ts.*, r.sender_id, r.receiver_id, r.skill_offered, r.skill_wanted, r.status req_status, "
+            "a.name sender_name, b.name receiver_name "
+            "FROM tutor_sessions ts "
+            "JOIN exchange_requests r ON r.request_id=ts.request_id "
+            "JOIN students a ON a.student_id=r.sender_id "
+            "JOIN students b ON b.student_id=r.receiver_id "
+            "WHERE r.sender_id=? OR r.receiver_id=? "
+            "ORDER BY ts.session_date ASC, ts.session_time ASC",
+            (student_id, student_id))
+        out = []
+        for r in rows:
+            d = self._to_session(r)
+            is_sender = r["sender_id"] == student_id
+            d.update({
+                "request_status": r["req_status"],
+                "skill_offered": r["skill_offered"] or "",
+                "skill_wanted": r["skill_wanted"] or "",
+                "partner_id": r["receiver_id"] if is_sender else r["sender_id"],
+                "partner_name": r["receiver_name"] if is_sender else r["sender_name"],
+                "is_sender": is_sender,
+            })
+            out.append(d)
+        return out
 
 
     def get_stats(self) -> dict:
