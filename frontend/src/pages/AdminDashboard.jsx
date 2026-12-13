@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react'
 import {
   ArrowRight, ArrowRightLeft, BookOpen, CheckCircle2, Clock,
-  KeyRound, LogOut, Monitor, Moon, Palette, Pencil, Plus,
-  Search, ShieldCheck, Sun, Trash2, Type, UserCog, Users, X,
+  KeyRound, Pencil, Plus,
+  Search, ShieldCheck, Trash2, UserCog, Users, X,
 } from 'lucide-react'
 import { api } from '../api.js'
 import { Avatar, Empty, Modal, PageTitle, STATUS } from '../components/ui.jsx'
 import { GreetingBanner } from './Dashboard.jsx'
-import { useTheme } from '../theme.js'
 
-const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year']
+const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Irregular']
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced']
 
 function StatTile({ icon: Icon, iconBg, label, value, sub, onClick }) {
@@ -374,8 +373,7 @@ function UsersTable({ users, onEdit, onDelete }) {
 }
 
 /* Creator Admin Security & Settings View */
-function AdminSettings({ admin, notify, refresh, onLogout }) {
-  const { theme, setTheme, largeText, setLargeText } = useTheme()
+function AdminSettings({ admin, notify, refresh }) {
   const [acct, setAcct] = useState({ name: admin.name, username: admin.username, email: admin.email })
   const [sec, setSec] = useState({ current_password: '', new_password: '', confirm_password: '', new_creator_key: '' })
   const [busy, setBusy] = useState('')
@@ -408,16 +406,11 @@ function AdminSettings({ admin, notify, refresh, onLogout }) {
     }
   }
 
-  const choice = (active) =>
-    `flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 p-3 text-xs font-semibold transition ${
-      active ? 'border-brand bg-brand-50 text-link dark:bg-blue-500/15' : 'border-line hover:border-brand-500/50'
-    }`
-
   return (
     <div className="space-y-5">
       <PageTitle
         title="Creator Security & Settings"
-        hint="Manage the sole Creator Administrator credentials, Creator Access Key, and interface theme."
+        hint="Manage the sole Creator Administrator credentials and Creator Access Key."
       />
 
       <div className="rounded-2xl border border-amber-300/70 bg-amber-50/80 p-4 text-sm dark:border-amber-500/30 dark:bg-amber-500/10">
@@ -434,31 +427,6 @@ function AdminSettings({ admin, notify, refresh, onLogout }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="card p-5">
-          <h2 className="mb-1 flex items-center gap-2 text-base font-bold">
-            <Palette className="h-4 w-4 text-link" aria-hidden /> Appearance
-          </h2>
-          <p className="mb-4 text-xs text-ink/55">Choose Light, Dark, or Automatic (follows your system).</p>
-          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Theme">
-            {[['light', 'Light', Sun], ['dark', 'Dark', Moon], ['system', 'Automatic', Monitor]].map(([id, lbl, Icon]) => (
-              <button key={id} type="button" role="radio" aria-checked={theme === id} onClick={() => setTheme(id)} className={choice(theme === id)}>
-                <Icon className="h-4 w-4" aria-hidden /> {lbl}
-              </button>
-            ))}
-          </div>
-          <label className="mt-4 flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-line bg-surface-alt p-3.5">
-            <span className="flex items-center gap-3">
-              <Type className="h-4 w-4 text-link" aria-hidden />
-              <span>
-                <span className="block text-sm font-semibold">Bigger text</span>
-                <span className="block text-xs text-ink/55">Increases UI readability</span>
-              </span>
-            </span>
-            <input type="checkbox" role="switch" checked={largeText} onChange={(e) => setLargeText(e.target.checked)} className="peer sr-only" />
-            <span className="relative h-6 w-11 shrink-0 rounded-full bg-ink/20 transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-brand peer-checked:after:translate-x-5" aria-hidden />
-          </label>
-        </section>
-
         <section className="card p-5">
           <h2 className="mb-1 flex items-center gap-2 text-base font-bold">
             <UserCog className="h-4 w-4 text-link" aria-hidden /> Creator Account Details
@@ -509,20 +477,6 @@ function AdminSettings({ admin, notify, refresh, onLogout }) {
               {busy === 'sec' ? 'Updating...' : 'Update Credentials'}
             </button>
           </form>
-        </section>
-
-        <section className="card flex flex-col justify-between p-5">
-          <div>
-            <h2 className="mb-1 flex items-center gap-2 text-base font-bold">
-              <LogOut className="h-4 w-4 text-red-500" aria-hidden /> End Creator Session
-            </h2>
-            <p className="text-xs text-ink/55">Sign out of the Creator Admin Console when you finish editing user data.</p>
-          </div>
-          <div className="mt-5">
-            <button type="button" className="btn-danger" onClick={onLogout}>
-              <LogOut className="h-4 w-4" aria-hidden /> Log out of Creator Console
-            </button>
-          </div>
         </section>
       </div>
     </div>

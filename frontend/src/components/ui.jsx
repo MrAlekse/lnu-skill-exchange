@@ -30,44 +30,32 @@ export const STATUS = {
   cancelled: { label: 'Cancelled', cls: 'bg-zinc-200 text-zinc-700 dark:bg-zinc-700/60 dark:text-zinc-300' },
 }
 
-/* LNU SIMS-inspired geometric academic emblem + brand wordmark */
-export function LnuBrand({ size = 'sm', subtitle = false, version = '' }) {
+/* SkillSync brand mark & wordmark */
+export function LnuBrand({ size = 'sm', subtitle = false }) {
   const large = size === 'lg'
   return (
     <div className={`inline-flex items-center ${large ? 'gap-3' : 'gap-2.5'}`}>
-      <svg
-        viewBox="0 0 44 44"
-        className={large ? 'h-11 w-11 shrink-0' : 'h-7 w-7 shrink-0'}
-        fill="none"
-        aria-hidden
-      >
-        <defs>
-          <linearGradient id="lnu-v-grad" x1="4" y1="6" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#38bdf8" />
-            <stop offset="55%" stopColor="#2563eb" />
-            <stop offset="100%" stopColor="#1e3a8a" />
-          </linearGradient>
-        </defs>
-        <path d="M22 4 36 10.5 22 17 8 10.5 22 4Z" fill="#60a5fa" />
-        <path d="M12.5 15.5 22 20l9.5-4.5L22 39.5 12.5 15.5Z" fill="url(#lnu-v-grad)" />
-        <path d="M5 13l7 3.5L20 35 5 13Z" fill="#38bdf8" opacity="0.9" />
-        <path d="M39 13l-7 3.5L24 35 39 13Z" fill="#1d4ed8" opacity="0.9" />
-      </svg>
+      <img
+        src="/img/logo.jpg"
+        alt="SkillSync logo"
+        className={
+          large
+            ? 'h-12 w-12 shrink-0 rounded-xl bg-white object-contain p-0.5 shadow-sm ring-1 ring-black/5'
+            : 'h-8 w-8 shrink-0 rounded-lg bg-white object-contain p-0.5 ring-1 ring-black/5'
+        }
+      />
       <div className="leading-none">
-        <div className="flex items-baseline gap-1.5">
-          <span className={`font-extrabold tracking-tight text-ink ${large ? 'text-[30px]' : 'text-[17px]'}`}>
-            LNU
+        <div className="flex items-baseline">
+          <span className={`font-extrabold tracking-tight text-ink ${large ? 'text-[30px]' : 'text-[18px]'}`}>
+            Skill
           </span>
           <span
-            className={`bg-gradient-to-r from-[#2563eb] via-[#3b82f6] to-[#60a5fa] bg-clip-text font-medium tracking-tight text-transparent ${
-              large ? 'text-[28px]' : 'text-[17px]'
+            className={`bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#7c3aed] bg-clip-text font-extrabold tracking-tight text-transparent ${
+              large ? 'text-[30px]' : 'text-[18px]'
             }`}
           >
-            SWAP
+            Sync
           </span>
-          {version && (
-            <span className="ml-1 text-[11px] font-medium text-ink/45">{version}</span>
-          )}
         </div>
         {subtitle && (
           <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.22em] text-ink/55">
@@ -182,17 +170,17 @@ export function Modal({ title, onClose, children, wide = false }) {
       ref={dialogRef}
       aria-labelledby={titleId}
       {...({ closedby: 'any' })}
-      className={`app-dialog m-auto w-[calc(100%-1.5rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl ${
+      className={`app-dialog m-auto w-[calc(100%-2rem)] overflow-hidden rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl dark:border-white/15 dark:bg-[#1e1e1e] dark:text-zinc-100 ${
         wide ? 'max-w-2xl' : 'max-w-md'
       }`}
     >
       <div className="max-h-[88vh] overflow-y-auto p-6">
         <div className="mb-4 flex items-start justify-between gap-4">
-          <h1 id={titleId} className="text-xl font-bold tracking-tight">{title}</h1>
+          <h1 id={titleId} className="text-xl font-bold tracking-tight text-ink dark:text-white">{title}</h1>
           <button
             type="button"
             onClick={onClose}
-            className="-m-1 rounded-lg p-1.5 text-ink/60 transition hover:bg-surface-alt hover:text-ink"
+            className="-m-1 rounded-lg p-1.5 text-ink/60 transition hover:bg-surface-alt hover:text-ink dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white"
             aria-label="Close"
           >
             <X className="h-5 w-5" />

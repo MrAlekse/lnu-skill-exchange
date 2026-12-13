@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, Check, Eye, EyeOff, GraduationCap, KeyRound,
   Moon, ShieldCheck, Sparkles, Sun, UserPlus, X,
@@ -51,7 +51,7 @@ function PasswordField({ id, label, value, onChange, autoComplete, hint, status,
 
 const EMPTY_STUDENT = { name: '', username: '', email: '', course: '', year: '', password: '', confirm_password: '' }
 const EMPTY_ADMIN = { username: '', password: '', creator_key: '' }
-const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year']
+const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Irregular']
 
 /* Left Royal Blue Showcase Panel — faithful to LNU SIMS login card with interactive hover sheen */
 function BluePanel({ view }) {
@@ -114,22 +114,24 @@ function BluePanel({ view }) {
         </h2>
         <p className="mt-3 max-w-xs text-sm leading-relaxed text-blue-100/80">
           {view === 'admin-login'
-            ? 'Exclusive single-administrator portal reserved strictly for the LNU Skill Exchange creator.'
+            ? 'Exclusive single-administrator portal reserved strictly for the SkillSync creator.'
             : 'Connect with LNU classmates, trade skills for free, and grow together across every college.'}
         </p>
       </div>
 
       <div className="relative z-10 flex items-center justify-between border-t border-white/15 pt-4 text-[11px] text-blue-100/70">
         <span>Tacloban City, Leyte</span>
-        <span>v2.0</span>
+        <span>SkillSync</span>
       </div>
     </div>
   )
 }
 
+const isAdminHash = () => /^#\/?(admin-login|creator-login)\b/i.test(window.location.hash)
+
 export default function Login({ onLogin }) {
-  // views: 'choose' | 'student-login' | 'student-signup' | 'admin-login'
-  const [view, setView] = useState('choose')
+  // views: 'choose' | 'student-login' | 'student-signup' | 'admin-login' (hidden)
+  const [view, setView] = useState(() => (isAdminHash() ? 'admin-login' : 'choose'))
   const [form, setForm] = useState(EMPTY_STUDENT)
   const [adminForm, setAdminForm] = useState(EMPTY_ADMIN)
   const [agree, setAgree] = useState(false)
@@ -139,6 +141,31 @@ export default function Login({ onLogin }) {
   const { isDark, toggle } = useTheme()
   const rootRef = useRef(null)
   const cardRef = useRef(null)
+  const secretClicks = useRef({ count: 0, timer: null })
+
+  useEffect(() => {
+    const onHash = () => {
+      if (isAdminHash()) {
+        setView('admin-login')
+        setError('')
+      }
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  const handleBrandClick = () => {
+    const s = secretClicks.current
+    clearTimeout(s.timer)
+    s.count += 1
+    if (s.count >= 5) {
+      s.count = 0
+      setView('admin-login')
+      setError('')
+      return
+    }
+    s.timer = setTimeout(() => { s.count = 0 }, 2000)
+  }
 
   const setField = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const setAdminField = (k) => (e) => setAdminForm((f) => ({ ...f, [k]: e.target.value }))
@@ -242,9 +269,11 @@ export default function Login({ onLogin }) {
 
           {/* Right auth panel */}
           <div className="flex flex-col justify-between bg-surface p-6 sm:p-9 dark:bg-[#202020]">
-            {/* Brand Logo Header */}
+            {/* Brand Logo Header (5 rapid clicks opens hidden Creator Admin login) */}
             <div className="flex flex-col items-center text-center">
-              <LnuBrand size="lg" subtitle />
+              <div onClick={handleBrandClick} className="cursor-default select-none">
+                <LnuBrand size="lg" subtitle />
+              </div>
             </div>
 
             {/* Body Content based on active view */}
@@ -253,7 +282,7 @@ export default function Login({ onLogin }) {
                 <div className="mx-auto w-full max-w-[330px] text-center">
                   <h1 className="auth-field text-2xl font-bold tracking-tight text-ink">Welcome Back!</h1>
                   <p className="auth-field mt-1 text-sm text-ink/55">
-                    Login to manage your Skill Exchange account
+                    Login to manage your SkillSync account
                   </p>
 
                   <div className="mt-7 space-y-3">
@@ -273,15 +302,6 @@ export default function Login({ onLogin }) {
                     >
                       <UserPlus className="h-5 w-5 text-blue-600 transition group-hover:scale-105 dark:text-blue-400" aria-hidden />
                       Sign up as Student
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => switchView('admin-login')}
-                      className="auth-field group flex w-full items-center justify-center gap-2.5 rounded-full border border-line bg-surface px-5 py-3.5 text-sm font-semibold text-ink transition hover:border-amber-500/70 hover:bg-amber-50/60 dark:bg-[#2a2a2a] dark:hover:bg-[#323232]"
-                    >
-                      <ShieldCheck className="h-5 w-5 text-blue-600 transition group-hover:scale-105 dark:text-amber-400" aria-hidden />
-                      Login as Creator Admin
                     </button>
                   </div>
                 </div>
@@ -320,7 +340,7 @@ export default function Login({ onLogin }) {
                       {isSignup ? 'Create Student Account' : 'Student Login'}
                     </h1>
                     <p className="text-xs text-ink/55">
-                      {isSignup ? 'Fill in your details and accept the Terms & Conditions.' : 'Enter your LNU Skill Exchange credentials.'}
+                      {isSignup ? 'Fill in your details and accept the Terms & Conditions.' : 'Enter your SkillSync credentials.'}
                     </p>
                   </div>
 
@@ -492,13 +512,15 @@ export default function Login({ onLogin }) {
               )}
             </div>
 
-            {/* Bottom Credit Mark (mirroring LNU SIMS ITSO badge) */}
+            {/* Bottom Credit Mark */}
             <div className="mt-2 flex flex-col items-center border-t border-line/70 pt-4 text-center">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-blue-700 to-amber-400 text-[10px] font-extrabold text-white shadow-sm">
-                  LNU
-                </span>
-                <span className="text-xs font-bold tracking-wider text-ink/85">SKILL EXCHANGE</span>
+                <img
+                  src="/img/logo.jpg"
+                  alt=""
+                  className="h-6 w-6 rounded-md bg-white object-contain p-0.5 shadow-sm ring-1 ring-black/5"
+                />
+                <span className="text-xs font-bold tracking-wider text-ink/85">SKILLSYNC</span>
               </div>
               <p className="mt-1 text-[11px] text-ink/45">Developed for Leyte Normal University</p>
             </div>
@@ -506,17 +528,17 @@ export default function Login({ onLogin }) {
         </div>
       </main>
 
-      {/* Bottom Legal Footer (matching Images 2 & 4) */}
+      {/* Bottom Legal Footer */}
       <footer className="relative z-10 mt-6 text-center text-[11.5px] leading-5 text-ink/55">
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <span>LNU Skill Exchange Ecosystem</span>
+          <span>SkillSync Ecosystem</span>
           <span aria-hidden>|</span>
           <button type="button" onClick={() => setShowTerms(true)} className="font-medium text-ink/75 underline-offset-2 hover:text-link hover:underline">
             Terms and Conditions
           </button>
         </div>
         <p className="mt-0.5 text-[11px] text-ink/45">
-          LNU Skill Exchange v2.0 &ndash; Copyright &copy; 2026 Leyte Normal University. All Rights Reserved.
+          SkillSync &ndash; Copyright &copy; 2026 Leyte Normal University. All Rights Reserved.
         </p>
       </footer>
 

@@ -1,18 +1,21 @@
 import { useRef, useState } from 'react'
 import { Camera, Check, Circle, Eye, Trash2 } from 'lucide-react'
 import { api } from '../api.js'
+import AvatarCropModal from '../components/AvatarCropModal.jsx'
 import { Avatar, PageTitle } from '../components/ui.jsx'
 import { Reveal } from '../motion.jsx'
 
 const TYPES = ['image/png', 'image/jpeg']
-const MAX = 2 * 1024 * 1024
-const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year']
+const MAX_SOURCE = 8 * 1024 * 1024
+const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Irregular']
 
 export default function Profile({ dash, notify, refresh, go, ask }) {
   const u = dash.user
   const [form, setForm] = useState({ course: u.course, year: u.year, bio: u.bio })
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState(null)
+  const [cropFile, setCropFile] = useState(null)
+  const [uploading, setUploading] = useState(false)
   const file = useRef(null)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
 
@@ -23,17 +26,35 @@ export default function Profile({ dash, notify, refresh, go, ask }) {
     catch (err) { notify(err.message, false) } finally { setBusy(false) }
   }
 
-  async function upload(e) {
+  function pickPhoto(e) {
     const f = e.target.files?.[0]
     e.target.value = ''
     if (!f) return
-    if (!TYPES.includes(f.type) || !/\.(png|jpe?g)$/i.test(f.name)) return notify('Only PNG and JPEG photos are allowed. Please choose a .png or .jpg file.', false)
-    if (f.size > MAX) return notify('That photo is too big. Please choose one under 2 MB.', false)
-    setPreview(URL.createObjectURL(f))
-    const form = new FormData()
-    form.append('photo', f)
-    try { await api('/me/avatar', { method: 'POST', form }); notify('Your new photo looks great!'); await refresh() }
-    catch (err) { notify(err.message, false) } finally { setPreview(null) }
+    if (!TYPES.includes(f.type) || !/\.(png|jpe?g)$/i.test(f.name)) {
+      return notify('Only PNG and JPEG photos are allowed. Please choose a .png or .jpg file.', false)
+    }
+    if (f.size > MAX_SOURCE) {
+      return notify('That photo is too big. Please choose one under 8 MB.', false)
+    }
+    setCropFile(f)
+  }
+
+  async function confirmCroppedPhoto(croppedFile, previewUrl) {
+    setUploading(true)
+    setPreview(previewUrl)
+    const body = new FormData()
+    body.append('photo', croppedFile)
+    try {
+      await api('/me/avatar', { method: 'POST', form: body })
+      notify('Your new photo looks great!')
+      setCropFile(null)
+      await refresh()
+    } catch (err) {
+      notify(err.message, false)
+    } finally {
+      setUploading(false)
+      setPreview(null)
+    }
   }
 
   async function removePhoto() {
@@ -63,8 +84,8 @@ export default function Profile({ dash, notify, refresh, go, ask }) {
                   <button className="btn" onClick={() => file.current?.click()} disabled={!!preview}><Camera className="h-4 w-4" aria-hidden /> {preview ? 'Uploading...' : u.avatar ? 'Change photo' : 'Add a photo'}</button>
                   {u.avatar && <button className="btn-ghost" onClick={removePhoto}><Trash2 className="h-4 w-4" aria-hidden /> Remove</button>}
                 </div>
-                <p className="help">PNG or JPEG only, up to 2 MB.</p>
-                <input ref={file} type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" className="hidden" onChange={upload} aria-label="Choose a profile photo" />
+                <p className="help">PNG or JPEG. You can crop and preview before saving.</p>
+                <input ref={file} type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" className="hidden" onChange={pickPhoto} aria-label="Choose a profile photo" />
               </div>
             </div>
           </section>
@@ -102,6 +123,14 @@ export default function Profile({ dash, notify, refresh, go, ask }) {
           <button className="btn-ghost mt-4 w-full" onClick={() => go('offer')}>Manage my skills</button>
         </section>
       </div>
+      {cropFile && (
+        <AvatarCropModal
+          file={cropFile}
+          uploading={uploading}
+          onCancel={() => setCropFile(null)}
+          onConfirm={confirmCroppedPhoto}
+        />
+      )}
     </Reveal>
   )
 }

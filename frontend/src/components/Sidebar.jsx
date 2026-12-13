@@ -174,7 +174,7 @@ export function MobileDrawer({ open, onClose, ...props }) {
         }`}
       >
         <div className="flex h-16 items-center justify-between border-b border-line px-4">
-          <LnuBrand size="sm" version="v2.0" />
+          <LnuBrand size="sm" />
           <button
             type="button"
             onClick={onClose}

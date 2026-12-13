@@ -29,7 +29,7 @@ export default function StudentProfile({ params, go, requestExchange, cancelRequ
   const load = () => api(`/students/${params.id}`).then(setP).catch(() => setMissing(true))
   useEffect(() => { if (params.id) load(); else setMissing(true) }, [params.id])
 
-  if (missing) return <Empty icon={UserX} title="Profile not found" action={<button className="btn" onClick={() => go('explore')}>Explore students</button>}>This student may have left LNU Skill Exchange.</Empty>
+  if (missing) return <Empty icon={UserX} title="Profile not found" action={<button className="btn" onClick={() => go('explore')}>Explore students</button>}>This student may have left SkillSync.</Empty>
   if (!p) return <Spinner label="Loading profile..." />
 
   const last = p.last_status && STATUS[p.last_status]

@@ -27,7 +27,7 @@ export default function TopBar({ user, unread = 0, go, onSearch, onMenu, isAdmin
           onClick={() => go(isAdmin ? 'admin-overview' : 'dashboard')}
           className="flex items-center rounded-lg text-left focus-visible:outline-none"
         >
-          <LnuBrand size="sm" version="v2.0" />
+          <LnuBrand size="sm" />
         </button>
         {isAdmin && (
           <span className="hidden items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 sm:inline-flex dark:bg-amber-500/15 dark:text-amber-400">

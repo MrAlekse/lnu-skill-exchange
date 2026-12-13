@@ -78,7 +78,7 @@ export function GreetingBanner({ firstName, subtitle, actions }) {
             Today is {getTodayLabel()}
           </p>
           <p className="hero-line mt-1 text-xs text-blue-100/75 sm:text-[13px]">
-            {subtitle || 'LNU Skill Exchange · Share Skills. Grow Together.'}
+            {subtitle || 'SkillSync · Share Skills. Grow Together.'}
           </p>
         </div>
         {actions && <div className="hero-line flex flex-wrap gap-2">{actions}</div>}

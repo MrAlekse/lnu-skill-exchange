@@ -57,15 +57,13 @@ body {
   outline-offset: 2px;
 }
 
-/* Native <dialog> modal scroll containment (Modern Web Guidance) */
-dialog.app-dialog {
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  max-width: none;
-  max-height: none;
-  overflow: visible;
+/* Native <dialog> modal scroll containment (kept in @layer base so Tailwind utilities win) */
+@layer base {
+  dialog.app-dialog {
+    padding: 0;
+    color: inherit;
+    max-height: 92vh;
+  }
 }
 
 dialog.app-dialog:modal {
@@ -73,7 +71,7 @@ dialog.app-dialog:modal {
 }
 
 dialog.app-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.58);
+  background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
