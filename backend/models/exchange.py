@@ -38,10 +38,17 @@ class ExchangeRequest:
         self.__status = self.REJECTED
 
     def cancel(self, by_id):
-        self._require_pending()
-        if by_id != self.sender_id:
-            raise RequestStateError("Only the sender can cancel a request.")
-        self.__status = self.CANCELLED
+        if self.__status == self.PENDING:
+            if by_id != self.sender_id:
+                raise RequestStateError("Only the sender can cancel a pending request.")
+            self.__status = self.CANCELLED
+            return
+        if self.__status == self.ACCEPTED:
+            if by_id not in (self.sender_id, self.receiver_id):
+                raise RequestStateError("Only participants can cancel this exchange.")
+            self.__status = self.CANCELLED
+            return
+        raise RequestStateError(f"This request is already {self.__status}.")
 
     def complete(self, by_id):
         if self.__status != self.ACCEPTED:

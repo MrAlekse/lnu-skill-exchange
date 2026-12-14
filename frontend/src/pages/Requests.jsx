@@ -64,12 +64,25 @@ export default function Requests({ user, notify, refresh, ask, cancelRequest, go
       })
       if (!ok) return
     }
+    if (action === 'cancel') {
+      const ok = await ask({
+        title: `Cancel skill exchange with ${partnerName}?`,
+        message: `This will cancel your active exchange${r.session ? ' and scheduled meetup' : ''}. Both you and ${partnerName} can still leave a star rating and comment afterward.`,
+        confirmLabel: 'Cancel exchange',
+        cancelLabel: 'Keep exchange',
+        danger: true,
+      })
+      if (!ok) return
+    }
     try {
       const updated = await api(`/requests/${r.id}/${action}`, { method: 'POST' })
       if (action === 'accept') {
         notify(`You accepted! Schedule a tutoring meetup or message ${r.sender_name}.`)
       } else if (action === 'complete') {
         notify('Skill exchange completed! Leave a rating and comment for your partner.')
+        setReviewFor({ req: updated, partnerName })
+      } else if (action === 'cancel') {
+        notify('Skill exchange cancelled. You can still rate and comment on your experience.')
         setReviewFor({ req: updated, partnerName })
       } else {
         notify('Request declined.')
@@ -191,13 +204,22 @@ export default function Requests({ user, notify, refresh, ask, cancelRequest, go
                     <Navigation className="h-4 w-4" aria-hidden /> Directions
                   </a>
                   {parentReq && s.request_status === 'accepted' && (
-                    <button
-                      type="button"
-                      className="btn-ghost flex-1 sm:flex-none"
-                      onClick={() => setScheduleFor({ req: parentReq, partnerName: s.partner_name })}
-                    >
-                      <Calendar className="h-4 w-4" aria-hidden /> Reschedule
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className="btn-ghost flex-1 sm:flex-none"
+                        onClick={() => setScheduleFor({ req: parentReq, partnerName: s.partner_name })}
+                      >
+                        <Calendar className="h-4 w-4" aria-hidden /> Reschedule
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost flex-1 text-red-600 sm:flex-none dark:text-red-400"
+                        onClick={() => answer(parentReq, 'cancel', s.partner_name)}
+                      >
+                        <Undo2 className="h-4 w-4" aria-hidden /> Cancel Exchange
+                      </button>
+                    </>
                   )}
                   <button
                     type="button"
@@ -277,7 +299,7 @@ export default function Requests({ user, notify, refresh, ask, cancelRequest, go
                   </div>
                 )}
 
-                {r.status === 'completed' && (r.my_review || r.partner_review) && (
+                {(r.status === 'completed' || r.status === 'cancelled') && (r.my_review || r.partner_review) && (
                   <div className="grid gap-2 sm:grid-cols-2">
                     {r.my_review && (
                       <div className="card-inner p-3 text-xs">
@@ -336,9 +358,16 @@ export default function Requests({ user, notify, refresh, ask, cancelRequest, go
                       >
                         <CheckCircle2 className="h-4 w-4 text-emerald-500" aria-hidden /> Mark Completed
                       </button>
+                      <button
+                        type="button"
+                        className="btn-ghost flex-1 text-red-600 sm:flex-none dark:text-red-400"
+                        onClick={() => answer(r, 'cancel', other.name)}
+                      >
+                        <Undo2 className="h-4 w-4" aria-hidden /> Cancel Exchange
+                      </button>
                     </>
                   )}
-                  {r.status === 'completed' && (
+                  {(r.status === 'completed' || r.status === 'cancelled') && (
                     <button
                       type="button"
                       className="btn flex-1 sm:flex-none"

@@ -75,6 +75,13 @@ class ExchangeCompleted(Notification):
         return f"{self.actor_name} marked your {self.skill or 'skill'} exchange as completed. Leave a rating!"
 
 
+class ExchangeCancelled(Notification):
+    kind, icon = "exchange_cancelled", "x"
+
+    def text(self):
+        return f"{self.actor_name} cancelled your {self.skill or 'skill'} exchange. You can still leave a rating and comment."
+
+
 class SessionScheduled(Notification):
     kind, icon = "session_scheduled", "calendar"
 

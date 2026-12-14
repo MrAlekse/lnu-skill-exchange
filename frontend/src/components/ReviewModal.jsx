@@ -37,7 +37,9 @@ export default function ReviewModal({ request, partnerName, onClose, onSaved, no
     <Modal title={existing ? `Edit your review for ${partnerName}` : `Rate ${partnerName}`} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
         <p className="text-sm text-ink/70">
-          How was your skill exchange with <b className="text-ink">{partnerName}</b>?
+          {request.status === 'cancelled'
+            ? <>Your skill exchange with <b className="text-ink">{partnerName}</b> was cancelled. You can still leave a rating and comment about your experience.</>
+            : <>How was your skill exchange with <b className="text-ink">{partnerName}</b>?</>}
         </p>
 
         <div className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface-alt py-4">

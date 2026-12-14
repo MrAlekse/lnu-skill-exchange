@@ -343,6 +343,7 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
             return fail("Request not found.", 404)
         if action not in ("accept", "reject", "cancel", "complete"):
             return fail("Unknown action.")
+        prev_status = req.status
         try:
             getattr(req, action)(g.me.id)
         except RequestStateError as err:
@@ -354,6 +355,9 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
         elif action == "complete":
             other_id = req.receiver_id if g.me.id == req.sender_id else req.sender_id
             db.add_notification(other_id, "exchange_completed", g.me.name, req.skill_wanted or req.skill_offered)
+        elif action == "cancel" and prev_status == "accepted":
+            other_id = req.receiver_id if g.me.id == req.sender_id else req.sender_id
+            db.add_notification(other_id, "exchange_cancelled", g.me.name, req.skill_wanted or req.skill_offered)
         return jsonify(enrich_request(req, g.me.id))
 
     @app.post("/api/requests/<int:rid>/review")
@@ -362,8 +366,8 @@ def create_app(db_path=None, upload_dir=None) -> Flask:
         req = db.get_request(rid)
         if not req or g.me.id not in (req.sender_id, req.receiver_id):
             return fail("Request not found.", 404)
-        if req.status != "completed":
-            return fail("You can only rate and comment after the skill exchange is completed.", 409)
+        if req.status not in ("completed", "cancelled"):
+            return fail("You can only rate and comment after the skill exchange is completed or cancelled.", 409)
         d = request.get_json(silent=True) or {}
         try:
             rating = int(d.get("rating", 0))
